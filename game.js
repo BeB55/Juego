@@ -54,6 +54,23 @@ const level = {
   ],
 };
 
+const secretRoom = {
+  x: 900,
+  width: 320,
+  platforms: [
+    { x: 900, y: 160, w: 320, h: 20 },
+    { x: 944, y: 128, w: 44, h: 8 },
+    { x: 1032, y: 108, w: 44, h: 8 },
+    { x: 1120, y: 128, w: 44, h: 8 },
+  ],
+  bills: [
+    { x: 966, y: 113 },
+    { x: 1054, y: 93 },
+    { x: 1142, y: 113 },
+  ],
+  exit: { x: 1190, y: 126, w: 20, h: 34 },
+};
+
 const initialEnemies = level.enemies.map((enemy) => ({ ...enemy }));
 const flowerColors = ["#f4d35e", "#f28c8c", "#e8d7ff", "#fff1e0"];
 const flowers = [];
@@ -86,6 +103,8 @@ const player = {
   facing: 1,
   invulnerable: 0,
   gems: 0,
+  secretBills: 0,
+  bankedBills: 0,
   deaths: 0,
   lives: 3,
 };
@@ -94,7 +113,13 @@ let cameraX = 0;
 let state = "title";
 let winTimer = 0;
 let elapsed = 0;
+let backgroundTime = 0;
 let lastTime = 0;
+let secretRoomActive = false;
+let secretRoomCompleted = false;
+let secretCodeBuffer = "";
+let secretReturn = null;
+const secretCode = "netanyahu";
 let audioContext = null;
 let audioUnsupported = false;
 
@@ -149,6 +174,9 @@ function playSound(name) {
     playTone(784, 784, 0.2, 0.025, 0.26);
   } else if (name === "gameover") {
     playTone(300, 90, 0.4, 0.035, 0, "triangle");
+  } else if (name === "secret") {
+    playTone(660, 660, 0.1, 0.025);
+    playTone(880, 880, 0.16, 0.025, 0.09);
   }
 }
 
@@ -173,14 +201,76 @@ function resetEnemies() {
   );
 }
 
-function collectGems() {
-  for (const gem of level.gems) {
-    if (!gem.collected && rectsOverlap(player, gemBox(gem))) {
-      gem.collected = true;
-      player.gems++;
+function getActivePlatforms() {
+  return secretRoomActive ? secretRoom.platforms : level.platforms;
+}
+
+function enterSecretRoom() {
+  secretReturn = { x: player.x, y: player.y, cameraX };
+  secretRoomActive = true;
+  player.x = secretRoom.x + 20;
+  player.y = 144;
+  player.vx = 0;
+  player.vy = 0;
+  player.grounded = false;
+  player.coyote = 0;
+  cameraX = secretRoom.x;
+  playSound("secret");
+}
+
+function exitSecretRoom() {
+  if (!secretReturn) return;
+  player.bankedBills = Math.max(player.bankedBills, player.secretBills);
+  secretRoomCompleted = true;
+  player.x = secretReturn.x;
+  player.y = secretReturn.y;
+  player.vx = 0;
+  player.vy = 0;
+  player.grounded = false;
+  cameraX = secretReturn.cameraX;
+  secretReturn = null;
+  secretRoomActive = false;
+}
+
+function handleSecretCode(key) {
+  if (state !== "playing" || secretRoomActive || key.length !== 1 || !/[a-z]/.test(key)) {
+    secretCodeBuffer = "";
+    return false;
+  }
+
+  const next = secretCodeBuffer + key;
+  let matched = false;
+  if (secretCode.startsWith(next)) {
+    secretCodeBuffer = next;
+    matched = true;
+  } else {
+    secretCodeBuffer = key === secretCode[0] ? key : "";
+    matched = secretCodeBuffer.length > 0;
+  }
+
+  if (secretCodeBuffer === secretCode) {
+    secretCodeBuffer = "";
+    enterSecretRoom();
+    return true;
+  }
+  return matched;
+}
+
+function collectItems() {
+  const items = secretRoomActive ? secretRoom.bills : level.gems;
+  for (const item of items) {
+    const box = secretRoomActive ? billBox(item) : gemBox(item);
+    if (!item.collected && rectsOverlap(player, box)) {
+      item.collected = true;
+      if (secretRoomActive) player.secretBills++;
+      else player.gems++;
       playSound("gem");
     }
   }
+}
+
+function billBox(bill) {
+  return { x: bill.x - 5, y: bill.y - 4, w: 10, h: 8 };
 }
 
 function gemBox(gem) {
@@ -191,9 +281,16 @@ function loseLife() {
   player.deaths++;
   player.lives--;
   playSound(player.lives <= 0 ? "gameover" : "hurt");
+  secretRoomActive = false;
+  secretCodeBuffer = "";
+  secretReturn = null;
   resetPlayer();
   resetEnemies();
   for (const gem of level.gems) gem.collected = false;
+  if (!secretRoomCompleted) {
+    for (const bill of secretRoom.bills) bill.collected = false;
+    player.secretBills = 0;
+  }
   player.gems = 0;
   cameraX = 0;
   if (player.lives <= 0) state = "gameover";
@@ -240,7 +337,13 @@ function update(dt) {
 
   player.x += player.vx * dt;
   resolveCollisions("x");
-  if (player.x < 0) {
+  if (secretRoomActive && player.x < secretRoom.x) {
+    player.x = secretRoom.x;
+    if (player.vx < 0) player.vx = 0;
+  } else if (secretRoomActive && player.x > secretRoom.x + secretRoom.width - player.w) {
+    player.x = secretRoom.x + secretRoom.width - player.w;
+    if (player.vx > 0) player.vx = 0;
+  } else if (!secretRoomActive && player.x < 0) {
     player.x = 0;
     if (player.vx < 0) player.vx = 0;
   }
@@ -251,7 +354,7 @@ function update(dt) {
 
   if (player.invulnerable > 0) player.invulnerable -= dt;
 
-  for (let i = 0; i < level.enemies.length; i++) {
+  for (let i = 0; !secretRoomActive && i < level.enemies.length; i++) {
     const enemy = level.enemies[i];
     enemy.x += enemy.dir * enemy.speed * dt;
     if (enemy.x <= enemy.min) {
@@ -282,21 +385,28 @@ function update(dt) {
     }
   }
 
-  collectGems();
+  collectItems();
 
   if (player.y > H + 30) loseLife();
 
-  if (rectsOverlap(player, level.goal)) {
+  if (secretRoomActive && rectsOverlap(player, secretRoom.exit)) {
+    exitSecretRoom();
+  } else if (!secretRoomActive && rectsOverlap(player, level.goal)) {
     state = "won";
     winTimer = 0.8;
     playSound("win");
   }
 
-  cameraX += (Math.max(0, Math.min(level.goal.x - 140, player.x - 120)) - cameraX) * Math.min(1, dt * 8);
+  const cameraMin = secretRoomActive ? secretRoom.x : 0;
+  const cameraMax = secretRoomActive
+    ? secretRoom.x + secretRoom.width - W
+    : level.goal.x - 140;
+  const targetCameraX = Math.max(cameraMin, Math.min(cameraMax, player.x - 120));
+  cameraX += (targetCameraX - cameraX) * Math.min(1, dt * 8);
 }
 
 function resolveCollisions(axis) {
-  for (const platform of level.platforms) {
+  for (const platform of getActivePlatforms()) {
     if (!rectsOverlap(player, platform)) continue;
 
     if (axis === "x") {
@@ -318,11 +428,18 @@ function resolveCollisions(axis) {
 
 function startGame() {
   for (const gem of level.gems) gem.collected = false;
+  for (const bill of secretRoom.bills) bill.collected = false;
   resetEnemies();
   player.gems = 0;
+  player.secretBills = 0;
+  player.bankedBills = 0;
   player.deaths = 0;
   player.lives = 3;
   elapsed = 0;
+  secretRoomActive = false;
+  secretRoomCompleted = false;
+  secretCodeBuffer = "";
+  secretReturn = null;
   cameraX = 0;
   resetPlayer();
   state = "playing";
@@ -341,9 +458,9 @@ function drawSky() {
   ctx.fillRect(243 - cameraX * 0.05, 30, 24, 6);
 
   ctx.fillStyle = "#eef5d5";
-  drawCloud(44 - cameraX * 0.12, 34);
-  drawCloud(145 - cameraX * 0.12, 22);
-  drawCloud(286 - cameraX * 0.12, 46);
+  drawCloud(cloudScreenX(44, 2.5), 34);
+  drawCloud(cloudScreenX(145, 3.2), 22);
+  drawCloud(cloudScreenX(286, 1.8), 46);
 
   ctx.fillStyle = "#82b99a";
   ctx.beginPath();
@@ -356,6 +473,12 @@ function drawSky() {
   ctx.lineTo(W, H);
   ctx.lineTo(0, H);
   ctx.fill();
+}
+
+function cloudScreenX(base, speed) {
+  const span = W + 60;
+  const position = base - cameraX * 0.12 - backgroundTime * speed;
+  return ((position + 20) % span + span) % span - 20;
 }
 
 function drawCloud(x, y) {
@@ -410,6 +533,20 @@ function drawGem(gem) {
   ctx.fillRect(x - 2, y - 1, 2, 2);
 }
 
+function drawBillStack(bill) {
+  if (bill.collected) return;
+  const x = Math.round(bill.x - cameraX);
+  const y = Math.round(bill.y + Math.sin(elapsed * 4 + bill.x) * 1.5);
+  ctx.fillStyle = "#24583d";
+  ctx.fillRect(x - 5, y - 3, 10, 7);
+  ctx.fillStyle = "#4b9d68";
+  ctx.fillRect(x - 4, y - 4, 9, 6);
+  ctx.fillStyle = "#cde6a0";
+  ctx.fillRect(x - 2, y - 2, 5, 2);
+  ctx.fillStyle = "#dfc66e";
+  ctx.fillRect(x - 5, y + 2, 10, 1);
+}
+
 function drawEnemy(enemy) {
   const x = Math.round(enemy.x - cameraX);
   const y = enemy.y;
@@ -424,6 +561,13 @@ function drawEnemy(enemy) {
   ctx.fillStyle = "#20233a";
   ctx.fillRect(x + 2, y + 12, 3, 2);
   ctx.fillRect(x + 8, y + 12, 3, 2);
+}
+
+function drawSecretCollectionMessage() {
+  if (player.secretBills !== secretRoom.bills.length) return;
+  ctx.fillStyle = "#f1eccd";
+  ctx.font = "bold 9px Arial, Helvetica, sans-serif";
+  drawOutlinedText("¡Tranquilo! esas riquezas se te fueron prometidas hace 3.000 años", W / 2, 70);
 }
 
 function drawPlayer() {
@@ -455,9 +599,9 @@ function drawPlayer() {
   ctx.fillRect(x + (player.facing > 0 ? 8 : 1), y + 2, 3, 3);
 }
 
-function drawGoal() {
-  const x = Math.round(level.goal.x - cameraX);
-  const y = level.goal.y;
+function drawGoal(goal = level.goal) {
+  const x = Math.round(goal.x - cameraX);
+  const y = goal.y;
   ctx.fillStyle = "#6d4d8f";
   ctx.fillRect(x, y, 20, 34);
   ctx.fillStyle = "#9b77bb";
@@ -471,13 +615,21 @@ function drawGoal() {
 }
 
 function drawHud() {
-  ctx.fillStyle = "#20233a";
-  ctx.fillRect(8, 7, 82, 18);
-  ctx.fillStyle = "#63d9d0";
-  ctx.fillRect(14, 12, 6, 8);
+  if (!secretRoomActive) {
+    ctx.fillStyle = "#20233a";
+    ctx.fillRect(8, 7, 82, 18);
+    ctx.fillStyle = "#63d9d0";
+    ctx.fillRect(14, 12, 6, 8);
+    ctx.fillStyle = "#f1eccd";
+    ctx.font = "8px Arial, Helvetica, sans-serif";
+    ctx.fillText(`x ${player.gems}/${level.gems.length}`, 24, 18);
+  }
+
   ctx.fillStyle = "#f1eccd";
   ctx.font = "8px Arial, Helvetica, sans-serif";
-  ctx.fillText(`x ${player.gems}/${level.gems.length}`, 24, 18);
+  if (secretRoomCompleted) {
+    ctx.fillText(`BILLETES ${player.bankedBills}/${secretRoom.bills.length}`, 154, 18);
+  }
   ctx.fillText(`VIDAS: ${player.lives}`, 100, 18);
   ctx.fillText(`MUERTES: ${player.deaths}`, 232, 18);
 }
@@ -503,10 +655,17 @@ function drawOverlay() {
     ctx.fillText("¡NIVEL COMPLETADO!", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
     ctx.font = "9px Arial, Helvetica, sans-serif";
-    ctx.fillText(`${player.gems}/${level.gems.length} GEMAS`, W / 2, 96);
-    ctx.fillText(`${player.deaths} MUERTES`, W / 2, 110);
+    ctx.fillText(`GEMAS ${player.gems}/${level.gems.length}`, W / 2, 96);
+    ctx.fillText(`MUERTES ${player.deaths}`, W / 2, 110);
+    if (secretRoomCompleted) {
+      ctx.fillText(
+        `BILLETES ${player.bankedBills}/${secretRoom.bills.length}`,
+        W / 2,
+        124,
+      );
+    }
     ctx.fillStyle = "#f1eccd";
-    ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, 132);
+    ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, 144);
   } else if (state === "gameover") {
     ctx.fillText("GAME OVER", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
@@ -518,13 +677,34 @@ function drawOverlay() {
   ctx.textAlign = "left";
 }
 
+function drawOutlinedText(text, x, y) {
+  ctx.strokeStyle = "#20233a";
+  ctx.lineWidth = 1.5;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+}
+
 function draw() {
   drawSky();
-  for (const platform of level.platforms) drawPlatform(platform);
-  drawFlowers();
-  for (const gem of level.gems) drawGem(gem);
-  drawGoal();
-  for (const enemy of level.enemies) drawEnemy(enemy);
+  for (const platform of getActivePlatforms()) drawPlatform(platform);
+  if (secretRoomActive) {
+    for (const bill of secretRoom.bills) drawBillStack(bill);
+    drawGoal(secretRoom.exit);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f1eccd";
+    ctx.font = "bold 12px Arial, Helvetica, sans-serif";
+    drawOutlinedText("Welcome to Tel Aviv", W / 2, 34);
+    ctx.font = "8px Arial, Helvetica, sans-serif";
+    ctx.font = "bold 9px Arial, Helvetica, sans-serif";
+    drawOutlinedText(" ", W / 2, 47);
+    drawSecretCollectionMessage();
+    ctx.textAlign = "left";
+  } else {
+    drawFlowers();
+    for (const gem of level.gems) drawGem(gem);
+    drawGoal();
+    for (const enemy of level.enemies) drawEnemy(enemy);
+  }
   drawPlayer();
   drawHud();
   if (state === "title" || state === "won" || state === "gameover") drawOverlay();
@@ -533,6 +713,7 @@ function draw() {
 function loop(time) {
   const dt = Math.min((time - lastTime) / 1000 || 0, 0.033);
   lastTime = time;
+  backgroundTime += dt;
   update(dt);
   draw();
   requestAnimationFrame(loop);
@@ -543,12 +724,14 @@ window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   const handled = ["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w", "enter"];
   if (handled.includes(key)) event.preventDefault();
+  if (event.repeat) return;
+  const secretCodeInput = handleSecretCode(key);
   if (!keys[key]) {
     if (key === " " || key === "w" || key === "arrowup") keys.jumpPressed = true;
   }
-  keys[key] = true;
+  if (!secretCodeInput || key !== "a") keys[key] = true;
   if (key === " " || key === "w" || key === "arrowup") keys.jump = true;
-  if (key === "arrowleft" || key === "a") keys.left = true;
+  if (key === "arrowleft" || (key === "a" && !secretCodeInput)) keys.left = true;
   if (key === "arrowright" || key === "d") keys.right = true;
   if (key === "enter") keys.enter = true;
 });
