@@ -19,4 +19,3 @@ Literal es un juego hecho pura y exclusivamente por y para meme interno
 
 * HTML5, CSS3 y JavaScript
 * [Neutralinojs](https://js.org) (empaquetado de escritorio ligero)
-*
