@@ -1,0 +1,14 @@
+{
+  "name": "pixel-quest",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "update:neutralino": "neu update",
+    "build:resources": "node scripts/sync-resources.js",
+    "build:exe": "npm run build:resources && neu build --release --embed-resources",
+    "start:desktop": "npm run build:resources && neu run"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "^11.8.0"
+  }
+}

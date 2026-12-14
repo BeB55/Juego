@@ -1,0 +1,34 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "com.pixelquest.game",
+  "version": "1.0.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": false,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": true,
+    "writeToLogFile": false
+  },
+  "modes": {
+    "window": {
+      "title": "Pixel Quest",
+      "width": 960,
+      "height": 540,
+      "minWidth": 640,
+      "minHeight": 360,
+      "center": true,
+      "resizable": true,
+      "enableInspector": false
+    }
+  },
+  "cli": {
+    "binaryName": "PixelQuest",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "binaryVersion": "6.3.0"
+  }
+}
