@@ -18,7 +18,7 @@ const colors = {
   dirt: "#80634b",
   dirtDark: "#574433",
 };
-const scoreValues = { gem: 100, bill: 250, enemy: 150 };
+const scoreValues = { gem: 100, bill: 250, enemy: 150, lifeLoss: 200 };
 
 const level = {
   spawn: { x: 18, y: 128 },
@@ -222,9 +222,7 @@ function enterSecretRoom() {
 
 function exitSecretRoom() {
   if (!secretReturn) return;
-  const newBills = Math.max(0, player.secretBills - player.bankedBills);
-  player.bankedBills += newBills;
-  player.score += newBills * scoreValues.bill;
+  player.bankedBills = Math.max(player.bankedBills, player.secretBills);
   secretRoomCompleted = true;
   player.x = secretReturn.x;
   player.y = secretReturn.y;
@@ -266,8 +264,10 @@ function collectItems() {
     const box = secretRoomActive ? billBox(item) : gemBox(item);
     if (!item.collected && rectsOverlap(player, box)) {
       item.collected = true;
-      if (secretRoomActive) player.secretBills++;
-      else {
+      if (secretRoomActive) {
+        player.secretBills++;
+        player.score += scoreValues.bill;
+      } else {
         player.gems++;
         player.score += scoreValues.gem;
       }
@@ -287,6 +287,7 @@ function gemBox(gem) {
 function loseLife() {
   player.deaths++;
   player.lives--;
+  player.score = Math.max(0, player.score - scoreValues.lifeLoss);
   playSound(player.lives <= 0 ? "gameover" : "hurt");
   secretRoomActive = false;
   secretCodeBuffer = "";
