@@ -19,6 +19,8 @@ const colors = {
   dirtDark: "#574433",
 };
 const scoreValues = { gem: 100, bill: 250, enemy: 150, lifeLoss: 200 };
+const JUMP_HOLD_DURATION = 0.12;
+const JUMP_HOLD_FORCE = 250;
 
 const level = {
   spawn: { x: 18, y: 128 },
@@ -101,6 +103,7 @@ const player = {
   jump: 220,
   grounded: false,
   coyote: 0,
+  jumpHoldTime: 0,
   facing: 1,
   invulnerable: 0,
   gems: 0,
@@ -336,9 +339,16 @@ function update(dt) {
     player.vy = -player.jump;
     player.grounded = false;
     player.coyote = 0;
+    player.jumpHoldTime = 0;
     playSound("jump");
   }
   keys.jumpPressed = false;
+
+  if (keys.jump && player.vy < 0 && player.jumpHoldTime < JUMP_HOLD_DURATION) {
+    const holdTime = Math.min(dt, JUMP_HOLD_DURATION - player.jumpHoldTime);
+    player.vy -= JUMP_HOLD_FORCE * holdTime;
+    player.jumpHoldTime += holdTime;
+  }
 
   player.vy += 520 * dt;
   if (player.vy > 300) player.vy = 300;
@@ -384,6 +394,7 @@ function update(dt) {
       player.y = enemy.y - player.h;
       player.vy = -player.jump * 0.55;
       player.grounded = false;
+      player.jumpHoldTime = JUMP_HOLD_DURATION;
       player.score += scoreValues.enemy;
       playSound("stomp");
       level.enemies.splice(i, 1);
@@ -660,16 +671,17 @@ function drawOverlay() {
     ctx.fillText("RECOGE LAS GEMAS Y LLEGA AL PORTAL", W / 2, 94);
     ctx.fillStyle = "#f1eccd";
     ctx.fillText("W/ESPACIO - SALTAR", W / 2, 112);
-    ctx.fillText("A/D o FLECHAS - MOVER", W / 2, 124);
+    ctx.fillText("MANTÉN PARA SALTAR MÁS ALTO", W / 2, 124);
+    ctx.fillText("A/D o FLECHAS - MOVER", W / 2, 136);
     ctx.fillStyle = "#f4d35e";
-    ctx.fillText("PRESIONA ESPACIO", W / 2, 146);
+    ctx.fillText("PRESIONA ESPACIO", W / 2, 150);
   } else if (state === "won") {
     ctx.fillText("¡NIVEL COMPLETADO!", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
     ctx.font = "9px Arial, Helvetica, sans-serif";
-    ctx.fillText(`GEMAS ${player.gems}/${level.gems.length}`, W / 2, 96);
-    ctx.fillText(`MUERTES ${player.deaths}`, W / 2, 110);
-    ctx.fillText(`PUNTOS ${player.score}`, W / 2, 124);
+    ctx.fillText(`GEMAS: ${player.gems}/${level.gems.length}`, W / 2, 96);
+    ctx.fillText(`MUERTES: ${player.deaths}`, W / 2, 110);
+    ctx.fillText(`PUNTOS: ${player.score}`, W / 2, 124);
     if (secretRoomCompleted) {
       ctx.fillText(
         `BILLETES ${player.bankedBills}/${secretRoom.bills.length}`,
@@ -684,7 +696,7 @@ function drawOverlay() {
     ctx.fillStyle = "#63d9d0";
     ctx.font = "8px Arial, Helvetica, sans-serif";
     ctx.fillText("Tu alma ha sido vendida a Netanyahu, perdedor!", W / 2, 100);
-    ctx.fillText(`PUNTOS ${player.score}`, W / 2, 116);
+    ctx.fillText(`PUNTOS: ${player.score}`, W / 2, 116);
     ctx.fillStyle = "#f4d35e";
     ctx.fillText("PRESIONA ESPACIO PARA REINICIAR", W / 2, 140);
   }
