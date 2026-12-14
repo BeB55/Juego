@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: dark;
-  font-family: "Courier New", monospace;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 body {
@@ -59,7 +59,7 @@ canvas {
   color: #f1eccd;
   background: #2d315055;
   box-shadow: 0 5px 0 #171a2a;
-  font: 900 22px "Courier New", monospace;
+  font: 900 22px Arial, Helvetica, sans-serif;
   pointer-events: auto;
   touch-action: none;
   opacity: 0.85;

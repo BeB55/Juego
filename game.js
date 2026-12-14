@@ -3,9 +3,11 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
+const SCALE = 3;
+ctx.scale(SCALE, SCALE);
 
-const W = canvas.width;
-const H = canvas.height;
+const W = canvas.width / SCALE;
+const H = canvas.height / SCALE;
 const keys = {};
 const colors = {
   skyTop: "#67b7d1",
@@ -48,9 +50,27 @@ const level = {
   enemies: [
     { x: 238, y: 148, min: 224, max: 326, dir: 1, speed: 20 },
     { x: 470, y: 148, min: 462, max: 552, dir: -1, speed: 24 },
-    { x: 680, y: 148, min: 672, max: 738, dir: 1, speed: 22 },
+    { x: 680, y: 148, min: 672, max: 800, dir: 1, speed: 22 },
   ],
 };
+
+const initialEnemies = level.enemies.map((enemy) => ({ ...enemy }));
+const flowerColors = ["#f4d35e", "#f28c8c", "#e8d7ff", "#fff1e0"];
+const flowers = [];
+
+for (const platform of level.platforms) {
+  if (platform.w < 70) continue;
+  const count = Math.max(1, Math.floor(platform.w / 85));
+  for (let i = 0; i < count; i++) {
+    const margin = 6;
+    const offset = (i + Math.random()) / count;
+    flowers.push({
+      x: platform.x + margin + offset * (platform.w - margin * 2),
+      y: platform.y,
+      color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+    });
+  }
+}
 
 const player = {
   x: level.spawn.x,
@@ -67,6 +87,7 @@ const player = {
   invulnerable: 0,
   gems: 0,
   deaths: 0,
+  lives: 3,
 };
 
 let cameraX = 0;
@@ -74,6 +95,62 @@ let state = "title";
 let winTimer = 0;
 let elapsed = 0;
 let lastTime = 0;
+let audioContext = null;
+let audioUnsupported = false;
+
+function enableAudio() {
+  const AudioContextType = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextType) {
+    if (!audioUnsupported) {
+      console.warn("Web Audio API no está disponible; los sonidos del juego están desactivados.");
+      audioUnsupported = true;
+    }
+    return;
+  }
+
+  if (!audioContext) audioContext = new AudioContextType();
+  if (audioContext.state === "suspended") {
+    audioContext.resume().catch((error) => {
+      console.error("No se pudo activar el audio del juego.", error);
+    });
+  }
+}
+
+function playTone(frequency, endFrequency, duration, volume, delay = 0, type = "sine") {
+  if (!audioContext || audioContext.state !== "running") return;
+
+  const start = audioContext.currentTime + delay;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, start);
+  oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration);
+}
+
+function playSound(name) {
+  if (name === "jump") {
+    playTone(420, 680, 0.1, 0.025, 0, "square");
+  } else if (name === "gem") {
+    playTone(740, 980, 0.1, 0.025);
+    playTone(980, 1320, 0.12, 0.02, 0.07);
+  } else if (name === "stomp") {
+    playTone(260, 110, 0.12, 0.035, 0, "square");
+  } else if (name === "hurt") {
+    playTone(190, 75, 0.22, 0.035, 0, "sawtooth");
+  } else if (name === "win") {
+    playTone(523, 523, 0.14, 0.025);
+    playTone(659, 659, 0.14, 0.025, 0.13);
+    playTone(784, 784, 0.2, 0.025, 0.26);
+  } else if (name === "gameover") {
+    playTone(300, 90, 0.4, 0.035, 0, "triangle");
+  }
+}
 
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x &&
@@ -88,11 +165,20 @@ function resetPlayer() {
   player.invulnerable = 1.2;
 }
 
+function resetEnemies() {
+  level.enemies.splice(
+    0,
+    level.enemies.length,
+    ...initialEnemies.map((enemy) => ({ ...enemy })),
+  );
+}
+
 function collectGems() {
   for (const gem of level.gems) {
     if (!gem.collected && rectsOverlap(player, gemBox(gem))) {
       gem.collected = true;
       player.gems++;
+      playSound("gem");
     }
   }
 }
@@ -103,8 +189,14 @@ function gemBox(gem) {
 
 function loseLife() {
   player.deaths++;
+  player.lives--;
+  playSound(player.lives <= 0 ? "gameover" : "hurt");
   resetPlayer();
+  resetEnemies();
+  for (const gem of level.gems) gem.collected = false;
+  player.gems = 0;
   cameraX = 0;
+  if (player.lives <= 0) state = "gameover";
 }
 
 function update(dt) {
@@ -139,6 +231,7 @@ function update(dt) {
     player.vy = -player.jump;
     player.grounded = false;
     player.coyote = 0;
+    playSound("jump");
   }
   keys.jumpPressed = false;
 
@@ -147,18 +240,45 @@ function update(dt) {
 
   player.x += player.vx * dt;
   resolveCollisions("x");
+  if (player.x < 0) {
+    player.x = 0;
+    if (player.vx < 0) player.vx = 0;
+  }
   player.grounded = false;
+  const previousY = player.y;
   player.y += player.vy * dt;
   resolveCollisions("y");
 
   if (player.invulnerable > 0) player.invulnerable -= dt;
 
-  for (const enemy of level.enemies) {
+  for (let i = 0; i < level.enemies.length; i++) {
+    const enemy = level.enemies[i];
     enemy.x += enemy.dir * enemy.speed * dt;
-    if (enemy.x <= enemy.min || enemy.x >= enemy.max) enemy.dir *= -1;
+    if (enemy.x <= enemy.min) {
+      enemy.x = enemy.min;
+      enemy.dir = 1;
+    } else if (enemy.x >= enemy.max) {
+      enemy.x = enemy.max;
+      enemy.dir = -1;
+    }
+
     const enemyBox = { x: enemy.x, y: enemy.y, w: 12, h: 12 };
-    if (player.invulnerable <= 0 && rectsOverlap(player, enemyBox)) {
+    const landedOnEnemy = player.vy > 0 &&
+      previousY + player.h <= enemy.y &&
+      player.y + player.h >= enemy.y &&
+      player.x < enemy.x + enemyBox.w &&
+      player.x + player.w > enemy.x;
+
+    if (landedOnEnemy) {
+      player.y = enemy.y - player.h;
+      player.vy = -player.jump * 0.55;
+      player.grounded = false;
+      playSound("stomp");
+      level.enemies.splice(i, 1);
+      i--;
+    } else if (player.invulnerable <= 0 && rectsOverlap(player, enemyBox)) {
       loseLife();
+      break;
     }
   }
 
@@ -169,6 +289,7 @@ function update(dt) {
   if (rectsOverlap(player, level.goal)) {
     state = "won";
     winTimer = 0.8;
+    playSound("win");
   }
 
   cameraX += (Math.max(0, Math.min(level.goal.x - 140, player.x - 120)) - cameraX) * Math.min(1, dt * 8);
@@ -196,11 +317,11 @@ function resolveCollisions(axis) {
 }
 
 function startGame() {
-  if (state === "won") {
-    for (const gem of level.gems) gem.collected = false;
-  }
+  for (const gem of level.gems) gem.collected = false;
+  resetEnemies();
   player.gems = 0;
   player.deaths = 0;
+  player.lives = 3;
   elapsed = 0;
   cameraX = 0;
   resetPlayer();
@@ -251,11 +372,27 @@ function drawPlatform(p) {
   ctx.fillRect(x, p.y, p.w, 4);
   ctx.fillStyle = colors.grassLight;
   for (let sx = x + 3; sx < x + p.w; sx += 10) {
-    ctx.fillRect(sx, p.y - 2, 5, 2);
+    ctx.fillRect(sx, p.y, 5, 2);
   }
   ctx.fillStyle = colors.dirtDark;
   for (let sx = x + 6; sx < x + p.w - 2; sx += 16) {
     ctx.fillRect(sx, p.y + 9, 3, 3);
+  }
+}
+
+function drawFlowers() {
+  for (const flower of flowers) {
+    const x = Math.round(flower.x - cameraX);
+    const y = flower.y;
+    ctx.fillStyle = "#3d814e";
+    ctx.fillRect(x, y - 5, 1, 5);
+    ctx.fillRect(x - 1, y - 3, 2, 1);
+    ctx.fillStyle = flower.color;
+    ctx.fillRect(x - 2, y - 8, 2, 2);
+    ctx.fillRect(x + 1, y - 8, 2, 2);
+    ctx.fillRect(x - 1, y - 10, 2, 2);
+    ctx.fillStyle = "#f4d35e";
+    ctx.fillRect(x, y - 7, 1, 1);
   }
 }
 
@@ -280,9 +417,10 @@ function drawEnemy(enemy) {
   ctx.fillRect(x + 1, y + 3, 10, 9);
   ctx.fillStyle = "#9b4a69";
   ctx.fillRect(x + 3, y, 6, 10);
-  ctx.fillStyle = "#e9a3b4";
-  ctx.fillRect(x + 4, y + 2, 2, 2);
-  ctx.fillRect(x + 8, y + 2, 2, 2);
+  ctx.fillStyle = "#f1eccd";
+  ctx.fillRect(x + (enemy.dir > 0 ? 7 : 3), y + 2, 3, 3);
+  ctx.fillStyle = "#20233a";
+  ctx.fillRect(x + (enemy.dir > 0 ? 8 : 3), y + 3, 1, 2);
   ctx.fillStyle = "#20233a";
   ctx.fillRect(x + 2, y + 12, 3, 2);
   ctx.fillRect(x + 8, y + 12, 3, 2);
@@ -298,6 +436,15 @@ function drawPlayer() {
   ctx.fillRect(x + 3, y + 3, 6, 5);
   ctx.fillStyle = "#6e7eb7";
   ctx.fillRect(x + 2, y + 8, 8, 6);
+  ctx.fillStyle = "#20233a";
+  ctx.fillRect(x, y + 8, 3, 4);
+  ctx.fillRect(x + 9, y + 8, 3, 4);
+  ctx.fillStyle = "#6e7eb7";
+  ctx.fillRect(x + 1, y + 8, 2, 2);
+  ctx.fillRect(x + 9, y + 8, 2, 2);
+  ctx.fillStyle = "#e6a66f";
+  ctx.fillRect(x, y + 10, 2, 2);
+  ctx.fillRect(x + 10, y + 10, 2, 2);
   ctx.fillStyle = "#d64f67";
   ctx.fillRect(x + (player.facing > 0 ? 7 : 3), y + 4, 2, 2);
   ctx.fillStyle = "#20233a";
@@ -305,7 +452,7 @@ function drawPlayer() {
   ctx.fillRect(x + 7, y + 14, 4, 2);
   ctx.fillStyle = "#f1eccd";
   ctx.fillRect(x + 2, y, 8, 3);
-  ctx.fillRect(x + 1, y + 2, 3, 3);
+  ctx.fillRect(x + (player.facing > 0 ? 8 : 1), y + 2, 3, 3);
 }
 
 function drawGoal() {
@@ -329,9 +476,10 @@ function drawHud() {
   ctx.fillStyle = "#63d9d0";
   ctx.fillRect(14, 12, 6, 8);
   ctx.fillStyle = "#f1eccd";
-  ctx.font = "8px monospace";
+  ctx.font = "8px Arial, Helvetica, sans-serif";
   ctx.fillText(`x ${player.gems}/${level.gems.length}`, 24, 18);
-  ctx.fillText(`MUERTES ${player.deaths}`, 232, 18);
+  ctx.fillText(`VIDAS: ${player.lives}`, 100, 18);
+  ctx.fillText(`MUERTES: ${player.deaths}`, 232, 18);
 }
 
 function drawOverlay() {
@@ -339,12 +487,12 @@ function drawOverlay() {
   ctx.fillRect(0, 0, W, H);
   ctx.textAlign = "center";
   ctx.fillStyle = "#f1eccd";
-  ctx.font = "bold 20px monospace";
+  ctx.font = "bold 20px Arial, Helvetica, sans-serif";
 
   if (state === "title") {
     ctx.fillText("PIXEL QUEST", W / 2, 72);
     ctx.fillStyle = "#63d9d0";
-    ctx.font = "8px monospace";
+    ctx.font = "8px Arial, Helvetica, sans-serif";
     ctx.fillText("RECOGE LAS GEMAS Y LLEGA AL PORTAL", W / 2, 94);
     ctx.fillStyle = "#f1eccd";
     ctx.fillText("W/ESPACIO - SALTAR", W / 2, 112);
@@ -354,11 +502,18 @@ function drawOverlay() {
   } else if (state === "won") {
     ctx.fillText("¡NIVEL COMPLETADO!", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
-    ctx.font = "9px monospace";
+    ctx.font = "9px Arial, Helvetica, sans-serif";
     ctx.fillText(`${player.gems}/${level.gems.length} GEMAS`, W / 2, 96);
     ctx.fillText(`${player.deaths} MUERTES`, W / 2, 110);
     ctx.fillStyle = "#f1eccd";
     ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, 132);
+  } else if (state === "gameover") {
+    ctx.fillText("GAME OVER", W / 2, 76);
+    ctx.fillStyle = "#63d9d0";
+    ctx.font = "8px Arial, Helvetica, sans-serif";
+    ctx.fillText("Tu alma ha sido vendida a Netanyahu, perdedor!", W / 2, 100);
+    ctx.fillStyle = "#f4d35e";
+    ctx.fillText("PRESIONA ESPACIO PARA REINICIAR", W / 2, 132);
   }
   ctx.textAlign = "left";
 }
@@ -366,12 +521,13 @@ function drawOverlay() {
 function draw() {
   drawSky();
   for (const platform of level.platforms) drawPlatform(platform);
+  drawFlowers();
   for (const gem of level.gems) drawGem(gem);
   drawGoal();
   for (const enemy of level.enemies) drawEnemy(enemy);
   drawPlayer();
   drawHud();
-  if (state === "title" || state === "won") drawOverlay();
+  if (state === "title" || state === "won" || state === "gameover") drawOverlay();
 }
 
 function loop(time) {
@@ -383,6 +539,7 @@ function loop(time) {
 }
 
 window.addEventListener("keydown", (event) => {
+  enableAudio();
   const key = event.key.toLowerCase();
   const handled = ["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w", "enter"];
   if (handled.includes(key)) event.preventDefault();
@@ -408,6 +565,7 @@ window.addEventListener("keyup", (event) => {
 for (const button of document.querySelectorAll("[data-key]")) {
   const key = button.dataset.key;
   const press = (event) => {
+    enableAudio();
     event.preventEvent?.();
     button.classList.add("active");
     if (key === "jump") {
