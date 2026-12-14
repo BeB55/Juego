@@ -18,6 +18,7 @@ const colors = {
   dirt: "#80634b",
   dirtDark: "#574433",
 };
+const scoreValues = { gem: 100, bill: 250, enemy: 150 };
 
 const level = {
   spawn: { x: 18, y: 128 },
@@ -105,6 +106,7 @@ const player = {
   gems: 0,
   secretBills: 0,
   bankedBills: 0,
+  score: 0,
   deaths: 0,
   lives: 3,
 };
@@ -220,7 +222,9 @@ function enterSecretRoom() {
 
 function exitSecretRoom() {
   if (!secretReturn) return;
-  player.bankedBills = Math.max(player.bankedBills, player.secretBills);
+  const newBills = Math.max(0, player.secretBills - player.bankedBills);
+  player.bankedBills += newBills;
+  player.score += newBills * scoreValues.bill;
   secretRoomCompleted = true;
   player.x = secretReturn.x;
   player.y = secretReturn.y;
@@ -263,7 +267,10 @@ function collectItems() {
     if (!item.collected && rectsOverlap(player, box)) {
       item.collected = true;
       if (secretRoomActive) player.secretBills++;
-      else player.gems++;
+      else {
+        player.gems++;
+        player.score += scoreValues.gem;
+      }
       playSound("gem");
     }
   }
@@ -376,6 +383,7 @@ function update(dt) {
       player.y = enemy.y - player.h;
       player.vy = -player.jump * 0.55;
       player.grounded = false;
+      player.score += scoreValues.enemy;
       playSound("stomp");
       level.enemies.splice(i, 1);
       i--;
@@ -433,6 +441,7 @@ function startGame() {
   player.gems = 0;
   player.secretBills = 0;
   player.bankedBills = 0;
+  player.score = 0;
   player.deaths = 0;
   player.lives = 3;
   elapsed = 0;
@@ -632,6 +641,8 @@ function drawHud() {
   }
   ctx.fillText(`VIDAS: ${player.lives}`, 100, 18);
   ctx.fillText(`MUERTES: ${player.deaths}`, 232, 18);
+  ctx.fillStyle = "#20233a";
+  ctx.fillText(`PUNTOS: ${player.score}`, 8, 38);
 }
 
 function drawOverlay() {
@@ -657,22 +668,24 @@ function drawOverlay() {
     ctx.font = "9px Arial, Helvetica, sans-serif";
     ctx.fillText(`GEMAS ${player.gems}/${level.gems.length}`, W / 2, 96);
     ctx.fillText(`MUERTES ${player.deaths}`, W / 2, 110);
+    ctx.fillText(`PUNTOS ${player.score}`, W / 2, 124);
     if (secretRoomCompleted) {
       ctx.fillText(
         `BILLETES ${player.bankedBills}/${secretRoom.bills.length}`,
         W / 2,
-        124,
+        138,
       );
     }
     ctx.fillStyle = "#f1eccd";
-    ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, 144);
+    ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, 154);
   } else if (state === "gameover") {
     ctx.fillText("GAME OVER", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
     ctx.font = "8px Arial, Helvetica, sans-serif";
     ctx.fillText("Tu alma ha sido vendida a Netanyahu, perdedor!", W / 2, 100);
+    ctx.fillText(`PUNTOS ${player.score}`, W / 2, 116);
     ctx.fillStyle = "#f4d35e";
-    ctx.fillText("PRESIONA ESPACIO PARA REINICIAR", W / 2, 132);
+    ctx.fillText("PRESIONA ESPACIO PARA REINICIAR", W / 2, 140);
   }
   ctx.textAlign = "left";
 }
