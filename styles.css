@@ -1,0 +1,79 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: "Courier New", monospace;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 20%, #26345a 0 8%, transparent 30%),
+    #111529;
+}
+
+.game-shell {
+  width: min(100vw, 1280px);
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  border: 4px solid #080a12;
+  box-shadow: 0 20px 70px #050710, inset 0 0 0 2px #7a79a8;
+  background: #67b7d1;
+  image-rendering: pixelated;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.touch-controls {
+  position: absolute;
+  inset: auto 3% 4%;
+  display: none;
+  justify-content: space-between;
+  align-items: end;
+  pointer-events: none;
+}
+
+.touch-group {
+  display: flex;
+  gap: 12px;
+}
+
+.touch-controls button {
+  width: 64px;
+  height: 64px;
+  border: 3px solid #f1eccd;
+  border-radius: 12px;
+  color: #f1eccd;
+  background: #2d315055;
+  box-shadow: 0 5px 0 #171a2a;
+  font: 900 22px "Courier New", monospace;
+  pointer-events: auto;
+  touch-action: none;
+  opacity: 0.85;
+}
+
+.touch-controls button:active,
+.touch-controls button.active {
+  transform: translateY(4px);
+  box-shadow: none;
+  background: #7a79a8aa;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+}

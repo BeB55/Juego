@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixel Quest</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="game" width="320" height="180" aria-label="Juego de plataformas Pixel Quest"></canvas>
+      <div class="touch-controls" aria-label="Controles tactiles">
+        <div class="touch-group">
+          <button data-key="left" aria-label="Mover izquierda">◀</button>
+          <button data-key="right" aria-label="Mover derecha">▶</button>
+        </div>
+        <button data-key="jump" class="jump-button" aria-label="Saltar">A</button>
+      </div>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
