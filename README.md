@@ -26,7 +26,7 @@ Guarda las pistas de musica en `assets/audio/music/` y los efectos en `assets/au
 ## 📥 Descarga (Windows)
 
 1. Ve a la sección de **[Releases](../../releases)** en este repositorio.
-2. Descarga el archivo `PixelQuest v2.0.0.zip` de la última versión.
+2. Descarga el archivo `PixelQuest v2.1.1.zip` de la última versión.
 3. Descomprime toda la carpeta (asegúrate de mantener el `.exe` junto al archivo `resources.neu`).
 4. Haz doble clic en el ejecutable para empezar a jugar.
 
