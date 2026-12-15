@@ -157,6 +157,24 @@ let secretReturn = null;
 const secretCode = "netanyahu";
 let audioContext = null;
 let audioUnsupported = false;
+const menuMusic = new Audio("assets/audio/music/MAP-pixel-progression-1x.mp3");
+menuMusic.loop = true;
+menuMusic.preload = "auto";
+menuMusic.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/audio/music/MAP-pixel-progression-1x.mp3");
+});
+const levelMusic = new Audio("assets/audio/music/MAP-level-1-1.mp3");
+levelMusic.loop = true;
+levelMusic.preload = "auto";
+levelMusic.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/audio/music/MAP-level-1-1.mp3");
+});
+const jumpSound = new Audio("assets/audio/effects/Salto.mp3");
+jumpSound.preload = "auto";
+jumpSound.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/audio/effects/Salto.mp3");
+});
+jumpSound.load();
 let menuPage = "main";
 let menuReturnPage = "main";
 const mainMenu = document.getElementById("main-menu");
@@ -169,8 +187,9 @@ let bindingCaptureAction = null;
 let audioGains = null;
 let settingsStorageWarningShown = false;
 const settingsStorageKey = "pixel-quest-settings";
+const settingsVersion = 3;
 const defaultSettings = {
-  volumes: { master: 80, effects: 80, music: 70 },
+  volumes: { master: 100, effects: 100, music: 40 },
   controls: { left: "KeyA", right: "KeyD", jump: "Space" },
 };
 const controlFallbacks = {
@@ -214,6 +233,17 @@ function loadSettings() {
       if (isValidVolume(value)) defaults.volumes[name] = value;
     }
 
+    const storedVersion = parsed.version || 1;
+    if (storedVersion < 2) {
+      if (defaults.volumes.effects === 80) defaults.volumes.effects = 90;
+      if (defaults.volumes.music === 70) defaults.volumes.music = 55;
+    }
+    if (storedVersion < 3) {
+      if (defaults.volumes.master === 80) defaults.volumes.master = 100;
+      if (defaults.volumes.effects === 90) defaults.volumes.effects = 100;
+      if (defaults.volumes.music === 55) defaults.volumes.music = 40;
+    }
+
     const assignedCodes = new Set();
     for (const action of Object.keys(defaults.controls)) {
       const code = parsed.controls && parsed.controls[action];
@@ -249,7 +279,7 @@ function loadSettings() {
 
 function saveSettings() {
   try {
-    window.localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
+    window.localStorage.setItem(settingsStorageKey, JSON.stringify({ ...settings, version: settingsVersion }));
   } catch (error) {
     if (!settingsStorageWarningShown) {
       console.error("No se pudieron guardar los ajustes en este navegador.", error);
@@ -363,11 +393,9 @@ function enableAudio() {
     audioContext = new AudioContextType();
     const master = audioContext.createGain();
     const effects = audioContext.createGain();
-    const music = audioContext.createGain();
     effects.connect(master);
-    music.connect(master);
     master.connect(audioContext.destination);
-    audioGains = { master, effects, music };
+    audioGains = { master, effects };
     applyAudioVolumes();
   }
   if (audioContext.state === "suspended") {
@@ -378,11 +406,51 @@ function enableAudio() {
 }
 
 function applyAudioVolumes() {
-  if (!audioGains || !audioContext) return;
+  const musicVolume = (settings.volumes.master * settings.volumes.music) / 10000;
+  menuMusic.volume = musicVolume;
+  levelMusic.volume = musicVolume;
+  jumpSound.volume = (settings.volumes.master * settings.volumes.effects) / 10000;
+  if (!audioGains || !audioContext) {
+    return;
+  }
   const now = audioContext.currentTime;
   for (const name of Object.keys(audioGains)) {
     audioGains[name].gain.setTargetAtTime(settings.volumes[name] / 100, now, 0.02);
   }
+}
+
+function playMenuMusic() {
+  levelMusic.pause();
+  levelMusic.currentTime = 0;
+  applyAudioVolumes();
+  const playback = menuMusic.play();
+  if (playback) {
+    playback.catch((error) => {
+      if (error.name !== "NotAllowedError") {
+        console.error("No se pudo reproducir la música del menú.", error);
+      }
+    });
+  }
+}
+
+function playLevelMusic(restart = false) {
+  stopMenuMusic();
+  if (restart) levelMusic.currentTime = 0;
+  if (secretRoomActive || state === "paused") return;
+  applyAudioVolumes();
+  const playback = levelMusic.play();
+  if (playback) {
+    playback.catch((error) => {
+      if (error.name !== "NotAllowedError") {
+        console.error("No se pudo reproducir la música del nivel.", error);
+      }
+    });
+  }
+}
+
+function stopMenuMusic() {
+  menuMusic.pause();
+  menuMusic.currentTime = 0;
 }
 
 function playTone(frequency, endFrequency, duration, volume, delay = 0, type = "sine", bus = "effects") {
@@ -404,7 +472,15 @@ function playTone(frequency, endFrequency, duration, volume, delay = 0, type = "
 
 function playSound(name) {
   if (name === "jump") {
-    playTone(420, 680, 0.1, 0.025, 0, "square");
+    jumpSound.currentTime = 0;
+    const playback = jumpSound.play();
+    if (playback) {
+      playback.catch((error) => {
+        if (error.name !== "NotAllowedError") {
+          console.error("No se pudo reproducir el efecto de salto.", error);
+        }
+      });
+    }
   } else if (name === "gem") {
     playTone(740, 980, 0.1, 0.025);
     playTone(980, 1320, 0.12, 0.02, 0.07);
@@ -452,6 +528,7 @@ function getActivePlatforms() {
 function enterSecretRoom() {
   secretReturn = { x: player.x, y: player.y, cameraX };
   secretRoomActive = true;
+  levelMusic.pause();
   player.x = secretRoom.x + 20;
   player.y = 144;
   player.vx = 0;
@@ -474,6 +551,7 @@ function exitSecretRoom() {
   cameraX = secretReturn.cameraX;
   secretReturn = null;
   secretRoomActive = false;
+  playLevelMusic();
 }
 
 function handleSecretCode(key) {
@@ -543,7 +621,12 @@ function loseLife() {
   }
   player.gems = 0;
   cameraX = 0;
-  if (player.lives <= 0) state = "gameover";
+  if (player.lives <= 0) {
+    state = "gameover";
+    levelMusic.pause();
+  } else {
+    playLevelMusic();
+  }
 }
 
 function update(dt) {
@@ -708,6 +791,7 @@ function startGame() {
   cameraX = 0;
   resetPlayer();
   state = "playing";
+  playLevelMusic(true);
 }
 
 function clearPlayerInput() {
@@ -725,6 +809,7 @@ function clearPlayerInput() {
 function pauseGame() {
   if (state !== "playing") return;
   clearPlayerInput();
+  if (!secretRoomActive) levelMusic.pause();
   state = "paused";
   setMenuPage("pause");
 }
@@ -733,6 +818,7 @@ function resumeGame() {
   if (state !== "paused") return;
   clearPlayerInput();
   state = "playing";
+  if (!secretRoomActive) playLevelMusic();
   setMenuPage("pause");
 }
 
@@ -742,6 +828,7 @@ function returnToMainMenu() {
   secretRoomActive = false;
   secretReturn = null;
   cameraX = 0;
+  playMenuMusic();
   setMenuPage("main");
 }
 
@@ -1130,6 +1217,17 @@ window.addEventListener("keydown", (event) => {
   if (state === "title" && mainMenu.contains(event.target)) {
     return;
   }
+  const startsGame = (
+    (state === "title" && menuPage === "main") ||
+    state === "gameover" ||
+    (state === "won" && winTimer <= 0)
+  ) && (code === "Enter" || matchesControl("jump", code));
+  if (startsGame) {
+    event.preventDefault();
+    startGame();
+    return;
+  }
+  if (state === "title" && menuMusic.paused) playMenuMusic();
   if (handled.includes(code)) event.preventDefault();
   const secretCodeInput = handleSecretCode(key);
   if (!secretCodeInput) {
@@ -1152,6 +1250,7 @@ mainMenu.addEventListener("click", (event) => {
   if (!button) return;
 
   const action = button.dataset.menuAction;
+  if (state === "title" && action !== "start" && menuMusic.paused) playMenuMusic();
   if (action === "start") {
     enableAudio();
     startGame();
@@ -1218,4 +1317,5 @@ for (const button of document.querySelectorAll("[data-key]")) {
   button.addEventListener("pointercancel", release);
 }
 
+playMenuMusic();
 requestAnimationFrame(loop);

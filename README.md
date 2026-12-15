@@ -7,7 +7,7 @@ Literal es un juego hecho pura y exclusivamente por y para meme interno
 * **Moverse:** Flechas del teclado / `A` `D`
 * **Saltar:**  Barra espaciadora
 
-Al iniciar aparece el menu principal. Durante la partida, pulsa `Escape` o el boton de pausa para abrir el menu de pausa. Desde **Ajustes** puedes regular los volumenes general, de efectos y de musica, y reasignar las teclas principales. Los ajustes se guardan en este navegador. El control de musica queda listo para cuando se agregue una banda sonora.
+Al iniciar aparece el menu principal. Durante la partida, pulsa `Escape` o el boton de pausa para abrir el menu de pausa. Desde **Ajustes** puedes regular los volumenes general, de efectos y de musica, y reasignar las teclas principales. Los ajustes se guardan en este navegador.
 
 ## 🎨 Textura de plataformas
 
@@ -16,6 +16,12 @@ La textura esta en `assets/platform-texture.png` y se repite para cubrir las pla
 El sprite del jugador se carga desde `assets/Martincito.png` y debe conservar el tamano de 12 x 16 pixeles con fondo transparente.
 
 Al entrar en la zona secreta se usa `assets/Martincito ssj1.png` y se superpone el simbolo transparente de `assets/shalom-overlay.png` en el pecho. `assets/shalom.png` se conserva como original.
+
+## 🎵 Audio propio
+
+La musica del menu es `assets/audio/music/MAP-pixel-progression-1x.mp3`. El nivel 1 usa `assets/audio/music/MAP-level-1-1.mp3`; esa pista se pausa al entrar en la zona secreta y continua al salir.
+
+Guarda las pistas de musica en `assets/audio/music/` y los efectos en `assets/audio/effects/`. Agrega los archivos a esas carpetas fuente; el empaquetado los copiara a `resources/assets/`.
 
 ## 📥 Descarga (Windows)
 
