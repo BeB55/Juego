@@ -8,16 +8,33 @@ ctx.scale(SCALE, SCALE);
 
 const W = canvas.width / SCALE;
 const H = canvas.height / SCALE;
-const keys = {};
+const keys = { touchLeft: false, touchRight: false, touchJump: false };
 const colors = {
   skyTop: "#67b7d1",
   skyBottom: "#b9d99b",
   ink: "#20233a",
-  grass: "#65a85b",
-  grassLight: "#a7cf70",
   dirt: "#80634b",
-  dirtDark: "#574433",
 };
+const platformTexture = new Image();
+platformTexture.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/platform-texture.png");
+});
+platformTexture.src = "assets/platform-texture.png";
+const playerSprite = new Image();
+playerSprite.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/Martincito.png");
+});
+playerSprite.src = "assets/Martincito.png";
+const secretPlayerSprite = new Image();
+secretPlayerSprite.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/Martincito ssj1.png");
+});
+secretPlayerSprite.src = "assets/Martincito ssj1.png";
+const secretPlayerOverlay = new Image();
+secretPlayerOverlay.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/shalom-overlay.png");
+});
+secretPlayerOverlay.src = "assets/shalom-overlay.png";
 const scoreValues = { gem: 100, bill: 250, enemy: 150, lifeLoss: 200 };
 const JUMP_HOLD_DURATION = 0.12;
 const JUMP_HOLD_FORCE = 250;
@@ -56,6 +73,19 @@ const level = {
     { x: 680, y: 148, min: 672, max: 800, dir: 1, speed: 22 },
   ],
 };
+
+const menuPlatforms = [
+  { x: 0, y: 160, w: 320, h: 20 },
+  { x: 28, y: 126, w: 62, h: 10 },
+  { x: 222, y: 116, w: 72, h: 10 },
+  { x: 119, y: 143, w: 42, h: 8 },
+];
+const menuFlowers = [
+  { x: 22, y: 160, color: "#f4d35e" },
+  { x: 98, y: 160, color: "#f28c8c" },
+  { x: 202, y: 160, color: "#e8d7ff" },
+  { x: 300, y: 160, color: "#fff1e0" },
+];
 
 const secretRoom = {
   x: 900,
@@ -127,6 +157,197 @@ let secretReturn = null;
 const secretCode = "netanyahu";
 let audioContext = null;
 let audioUnsupported = false;
+let menuPage = "main";
+let menuReturnPage = "main";
+const mainMenu = document.getElementById("main-menu");
+const pauseButton = document.getElementById("pause-button");
+const menuPages = document.querySelectorAll("[data-menu-page]");
+const controlsHint = document.getElementById("controls-hint");
+const bindingButtons = document.querySelectorAll("[data-bind-action]");
+const pressedCodes = new Set();
+let bindingCaptureAction = null;
+let audioGains = null;
+let settingsStorageWarningShown = false;
+const settingsStorageKey = "pixel-quest-settings";
+const defaultSettings = {
+  volumes: { master: 80, effects: 80, music: 70 },
+  controls: { left: "KeyA", right: "KeyD", jump: "Space" },
+};
+const controlFallbacks = {
+  left: ["ArrowLeft"],
+  right: ["ArrowRight"],
+  jump: ["KeyW", "ArrowUp"],
+};
+const settings = loadSettings();
+const volumeControls = {
+  master: document.getElementById("volume-master"),
+  effects: document.getElementById("volume-effects"),
+  music: document.getElementById("volume-music"),
+};
+const volumeOutputs = {
+  master: document.getElementById("volume-master-value"),
+  effects: document.getElementById("volume-effects-value"),
+  music: document.getElementById("volume-music-value"),
+};
+
+function isValidVolume(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
+function isValidBinding(code) {
+  return /^(Key[A-Z]|Digit[0-9]|Arrow(Left|Right|Up|Down)|Space|Numpad[0-9]|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash)$/.test(code);
+}
+
+function loadSettings() {
+  const defaults = {
+    volumes: { ...defaultSettings.volumes },
+    controls: { ...defaultSettings.controls },
+  };
+  try {
+    const stored = window.localStorage.getItem(settingsStorageKey);
+    if (!stored) return defaults;
+    const parsed = JSON.parse(stored);
+    if (!parsed || typeof parsed !== "object") return defaults;
+
+    for (const name of Object.keys(defaults.volumes)) {
+      const value = parsed.volumes && parsed.volumes[name];
+      if (isValidVolume(value)) defaults.volumes[name] = value;
+    }
+
+    const assignedCodes = new Set();
+    for (const action of Object.keys(defaults.controls)) {
+      const code = parsed.controls && parsed.controls[action];
+      const conflictsFallback = Object.keys(defaults.controls).some((otherAction) =>
+        otherAction !== action && controlFallbacks[otherAction].includes(code));
+      if (
+        typeof code === "string" &&
+        isValidBinding(code) &&
+        code !== "Enter" &&
+        code !== "Escape" &&
+        !assignedCodes.has(code) &&
+        !conflictsFallback
+      ) {
+        defaults.controls[action] = code;
+        assignedCodes.add(code);
+      }
+    }
+
+    const actions = Object.keys(defaults.controls);
+    const hasConflictingControls = actions.some((action, index) =>
+      actions.slice(index + 1).some((otherAction) =>
+        defaults.controls[action] === defaults.controls[otherAction] ||
+        controlFallbacks[otherAction].includes(defaults.controls[action]) ||
+        controlFallbacks[action].includes(defaults.controls[otherAction])));
+    if (hasConflictingControls) {
+      defaults.controls = { ...defaultSettings.controls };
+    }
+  } catch (error) {
+    console.error("No se pudieron cargar los ajustes guardados.", error);
+  }
+  return defaults;
+}
+
+function saveSettings() {
+  try {
+    window.localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
+  } catch (error) {
+    if (!settingsStorageWarningShown) {
+      console.error("No se pudieron guardar los ajustes en este navegador.", error);
+      settingsStorageWarningShown = true;
+    }
+  }
+}
+
+function formatBinding(code) {
+  if (code === "Space") return "ESPACIO";
+  if (code.startsWith("Key")) return code.slice(3);
+  if (code.startsWith("Digit")) return code.slice(5);
+  if (code === "ArrowLeft") return "←";
+  if (code === "ArrowRight") return "→";
+  if (code === "ArrowUp") return "↑";
+  if (code === "ArrowDown") return "↓";
+  return code.toUpperCase();
+}
+
+function updateSettingsUI() {
+  for (const name of Object.keys(volumeControls)) {
+    volumeControls[name].value = String(settings.volumes[name]);
+    volumeOutputs[name].value = `${settings.volumes[name]}%`;
+  }
+  for (const button of bindingButtons) {
+    const action = button.dataset.bindAction;
+    const fallbackLabel = controlFallbacks[action]
+      .filter((code) => code !== settings.controls[action])
+      .map(formatBinding)
+      .join(" / ");
+    button.textContent = fallbackLabel
+      ? `${formatBinding(settings.controls[action])} (${fallbackLabel})`
+      : formatBinding(settings.controls[action]);
+  }
+}
+
+function beginBindingCapture(action) {
+  bindingCaptureAction = action;
+  const button = Array.from(bindingButtons).find((item) => item.dataset.bindAction === action);
+  button.textContent = "PULSÁ UNA TECLA";
+  controlsHint.textContent = "Pulsa Escape para cancelar.";
+}
+
+function captureBinding(code) {
+  const action = bindingCaptureAction;
+  bindingCaptureAction = null;
+  if (code === "Escape") {
+    updateSettingsUI();
+    controlsHint.textContent = "Cambio cancelado.";
+    return;
+  }
+  if (code === "Enter" || !isValidBinding(code)) {
+    updateSettingsUI();
+    controlsHint.textContent = "Esa tecla no se puede asignar.";
+    return;
+  }
+  const conflict = Object.keys(settings.controls).find((otherAction) =>
+    otherAction !== action &&
+    (settings.controls[otherAction] === code || controlFallbacks[otherAction].includes(code)));
+  if (conflict) {
+    updateSettingsUI();
+    controlsHint.textContent = "Esa tecla ya está asignada a otra acción.";
+    return;
+  }
+  settings.controls[action] = code;
+  saveSettings();
+  updateSettingsUI();
+  controlsHint.textContent = "Control actualizado.";
+}
+
+function matchesControl(action, code) {
+  return settings.controls[action] === code || controlFallbacks[action].includes(code);
+}
+
+function updatePressedActions() {
+  keys.left = keys.touchLeft || Array.from(pressedCodes).some((code) => matchesControl("left", code));
+  keys.right = keys.touchRight || Array.from(pressedCodes).some((code) => matchesControl("right", code));
+  keys.jump = keys.touchJump || Array.from(pressedCodes).some((code) => matchesControl("jump", code));
+}
+
+function setMenuPage(page) {
+  bindingCaptureAction = null;
+  menuPage = page;
+  controlsHint.textContent = "También puedes usar las flechas, W y espacio. Escape pausa o reanuda.";
+  for (const menuSection of menuPages) {
+    menuSection.hidden = menuSection.dataset.menuPage !== menuPage;
+  }
+}
+
+function syncMenuVisibility() {
+  mainMenu.hidden = state !== "title" && state !== "paused";
+  pauseButton.hidden = state !== "playing";
+  for (const menuSection of menuPages) {
+    menuSection.hidden = menuSection.dataset.menuPage !== menuPage;
+  }
+}
+
+updateSettingsUI();
 
 function enableAudio() {
   const AudioContextType = window.AudioContext || window.webkitAudioContext;
@@ -138,7 +359,17 @@ function enableAudio() {
     return;
   }
 
-  if (!audioContext) audioContext = new AudioContextType();
+  if (!audioContext) {
+    audioContext = new AudioContextType();
+    const master = audioContext.createGain();
+    const effects = audioContext.createGain();
+    const music = audioContext.createGain();
+    effects.connect(master);
+    music.connect(master);
+    master.connect(audioContext.destination);
+    audioGains = { master, effects, music };
+    applyAudioVolumes();
+  }
   if (audioContext.state === "suspended") {
     audioContext.resume().catch((error) => {
       console.error("No se pudo activar el audio del juego.", error);
@@ -146,7 +377,15 @@ function enableAudio() {
   }
 }
 
-function playTone(frequency, endFrequency, duration, volume, delay = 0, type = "sine") {
+function applyAudioVolumes() {
+  if (!audioGains || !audioContext) return;
+  const now = audioContext.currentTime;
+  for (const name of Object.keys(audioGains)) {
+    audioGains[name].gain.setTargetAtTime(settings.volumes[name] / 100, now, 0.02);
+  }
+}
+
+function playTone(frequency, endFrequency, duration, volume, delay = 0, type = "sine", bus = "effects") {
   if (!audioContext || audioContext.state !== "running") return;
 
   const start = audioContext.currentTime + delay;
@@ -158,7 +397,7 @@ function playTone(frequency, endFrequency, duration, volume, delay = 0, type = "
   gain.gain.setValueAtTime(volume, start);
   gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
   oscillator.connect(gain);
-  gain.connect(audioContext.destination);
+  gain.connect(audioGains[bus]);
   oscillator.start(start);
   oscillator.stop(start + duration);
 }
@@ -308,7 +547,12 @@ function loseLife() {
 }
 
 function update(dt) {
-  if (state === "title" || state === "gameover") {
+  if (state === "paused") return;
+  if (state === "title") {
+    if (menuPage === "main" && (keys.jump || keys.enter)) startGame();
+    return;
+  }
+  if (state === "gameover") {
     if (keys.jump || keys.enter) startGame();
     return;
   }
@@ -466,6 +710,54 @@ function startGame() {
   state = "playing";
 }
 
+function clearPlayerInput() {
+  pressedCodes.clear();
+  keys.left = false;
+  keys.right = false;
+  keys.jump = false;
+  keys.jumpPressed = false;
+  keys.enter = false;
+  keys.touchLeft = false;
+  keys.touchRight = false;
+  keys.touchJump = false;
+}
+
+function pauseGame() {
+  if (state !== "playing") return;
+  clearPlayerInput();
+  state = "paused";
+  setMenuPage("pause");
+}
+
+function resumeGame() {
+  if (state !== "paused") return;
+  clearPlayerInput();
+  state = "playing";
+  setMenuPage("pause");
+}
+
+function returnToMainMenu() {
+  clearPlayerInput();
+  state = "title";
+  secretRoomActive = false;
+  secretReturn = null;
+  cameraX = 0;
+  setMenuPage("main");
+}
+
+function exitGame() {
+  const nativeApp = window.Neutralino && window.Neutralino.app;
+  if (nativeApp && typeof nativeApp.exit === "function") {
+    Promise.resolve(nativeApp.exit()).catch((error) => {
+      console.error("No se pudo cerrar el juego.", error);
+    });
+    return;
+  }
+
+  window.close();
+  if (!window.closed) setMenuPage("exit");
+}
+
 function drawSky() {
   const gradient = ctx.createLinearGradient(0, 0, 0, H);
   gradient.addColorStop(0, colors.skyTop);
@@ -510,17 +802,25 @@ function drawCloud(x, y) {
 
 function drawPlatform(p) {
   const x = Math.round(p.x - cameraX);
-  ctx.fillStyle = colors.dirt;
-  ctx.fillRect(x, p.y, p.w, p.h);
-  ctx.fillStyle = colors.grass;
-  ctx.fillRect(x, p.y, p.w, 4);
-  ctx.fillStyle = colors.grassLight;
-  for (let sx = x + 3; sx < x + p.w; sx += 10) {
-    ctx.fillRect(sx, p.y, 5, 2);
+  if (!platformTexture.complete || platformTexture.naturalWidth === 0) {
+    ctx.fillStyle = colors.dirt;
+    ctx.fillRect(x, p.y, p.w, p.h);
+    return;
   }
-  ctx.fillStyle = colors.dirtDark;
-  for (let sx = x + 6; sx < x + p.w - 2; sx += 16) {
-    ctx.fillRect(sx, p.y + 9, 3, 3);
+
+  let offsetY = 0;
+  while (offsetY < p.h) {
+    const sourceY = offsetY === 0 ? 0 : Math.min(4, platformTexture.naturalHeight - 1);
+    const tileHeight = Math.min(p.h - offsetY, platformTexture.naturalHeight - sourceY);
+    for (let offsetX = 0; offsetX < p.w; offsetX += platformTexture.naturalWidth) {
+      const tileWidth = Math.min(platformTexture.naturalWidth, p.w - offsetX);
+      ctx.drawImage(
+        platformTexture,
+        0, sourceY, tileWidth, tileHeight,
+        x + offsetX, p.y + offsetY, tileWidth, tileHeight,
+      );
+    }
+    offsetY += tileHeight;
   }
 }
 
@@ -595,6 +895,26 @@ function drawPlayer() {
   if (player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 === 0) return;
   const x = Math.round(player.x - cameraX);
   const y = Math.round(player.y);
+  const activeSprite = secretRoomActive ? secretPlayerSprite : playerSprite;
+  if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+    ctx.save();
+    if (player.facing < 0) {
+      ctx.translate(x + player.w, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(activeSprite, 0, 0, player.w, player.h);
+      if (secretRoomActive && secretPlayerOverlay.complete && secretPlayerOverlay.naturalWidth > 0) {
+        ctx.drawImage(secretPlayerOverlay, 3, 6, 6, 7);
+      }
+    } else {
+      ctx.drawImage(activeSprite, x, y, player.w, player.h);
+      if (secretRoomActive && secretPlayerOverlay.complete && secretPlayerOverlay.naturalWidth > 0) {
+        ctx.drawImage(secretPlayerOverlay, x + 3, y + 6, 6, 7);
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
   ctx.fillStyle = "#20233a";
   ctx.fillRect(x + 2, y + 2, 8, 12);
   ctx.fillStyle = "#e6a66f";
@@ -710,7 +1030,39 @@ function drawOutlinedText(text, x, y) {
   ctx.fillText(text, x, y);
 }
 
+function drawMenuBackground() {
+  drawSky();
+  for (const platform of menuPlatforms) drawPlatform(platform);
+  for (const flower of menuFlowers) {
+    const x = flower.x;
+    const y = flower.y;
+    ctx.fillStyle = "#3d814e";
+    ctx.fillRect(x, y - 5, 1, 5);
+    ctx.fillStyle = flower.color;
+    ctx.fillRect(x - 2, y - 8, 2, 2);
+    ctx.fillRect(x + 1, y - 8, 2, 2);
+    ctx.fillRect(x - 1, y - 10, 2, 2);
+    ctx.fillStyle = "#f4d35e";
+    ctx.fillRect(x, y - 7, 1, 1);
+  }
+  ctx.fillStyle = "#63d9d0";
+  ctx.fillRect(65, 103, 4, 7);
+  ctx.fillRect(257, 91, 4, 7);
+  ctx.fillStyle = "#dfffe8";
+  ctx.fillRect(66, 104, 2, 2);
+  ctx.fillRect(258, 92, 2, 2);
+  ctx.fillStyle = "#11152970";
+  ctx.fillRect(0, 0, W, H);
+}
+
 function draw() {
+  if (state === "title") {
+    drawMenuBackground();
+    syncMenuVisibility();
+    return;
+  }
+  syncMenuVisibility();
+
   drawSky();
   for (const platform of getActivePlatforms()) drawPlatform(platform);
   if (secretRoomActive) {
@@ -733,13 +1085,13 @@ function draw() {
   }
   drawPlayer();
   drawHud();
-  if (state === "title" || state === "won" || state === "gameover") drawOverlay();
+  if (state === "won" || state === "gameover") drawOverlay();
 }
 
 function loop(time) {
   const dt = Math.min((time - lastTime) / 1000 || 0, 0.033);
   lastTime = time;
-  backgroundTime += dt;
+  if (state !== "paused") backgroundTime += dt;
   update(dt);
   draw();
   requestAnimationFrame(loop);
@@ -748,47 +1100,117 @@ function loop(time) {
 window.addEventListener("keydown", (event) => {
   enableAudio();
   const key = event.key.toLowerCase();
-  const handled = ["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w", "enter"];
-  if (handled.includes(key)) event.preventDefault();
-  if (event.repeat) return;
-  const secretCodeInput = handleSecretCode(key);
-  if (!keys[key]) {
-    if (key === " " || key === "w" || key === "arrowup") keys.jumpPressed = true;
+  const code = event.code;
+  const handled = [
+    "ArrowLeft", "ArrowRight", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW",
+    "Enter", "Escape", ...Object.values(settings.controls),
+  ];
+  if (bindingCaptureAction) {
+    event.preventDefault();
+    if (!event.repeat) captureBinding(code);
+    return;
   }
-  if (!secretCodeInput || key !== "a") keys[key] = true;
-  if (key === " " || key === "w" || key === "arrowup") keys.jump = true;
-  if (key === "arrowleft" || (key === "a" && !secretCodeInput)) keys.left = true;
-  if (key === "arrowright" || key === "d") keys.right = true;
-  if (key === "enter") keys.enter = true;
+  if (event.repeat) return;
+  if (code === "Escape" && state === "playing") {
+    event.preventDefault();
+    pauseGame();
+    return;
+  }
+  if (code === "Escape" && state === "paused") {
+    event.preventDefault();
+    if (menuPage === "pause") resumeGame();
+    else setMenuPage("pause");
+    return;
+  }
+  if (code === "Escape" && state === "title") {
+    event.preventDefault();
+    setMenuPage("main");
+    return;
+  }
+  if (state === "title" && mainMenu.contains(event.target)) {
+    return;
+  }
+  if (handled.includes(code)) event.preventDefault();
+  const secretCodeInput = handleSecretCode(key);
+  if (!secretCodeInput) {
+    const jumpWasPressed = keys.jump;
+    pressedCodes.add(code);
+    updatePressedActions();
+    if (!jumpWasPressed && keys.jump) keys.jumpPressed = true;
+  }
+  if (code === "Enter") keys.enter = true;
 });
 
 window.addEventListener("keyup", (event) => {
-  const key = event.key.toLowerCase();
-  keys[key] = false;
-  if (key === " " || key === "w" || key === "arrowup") keys.jump = false;
-  if (key === "arrowleft" || key === "a") keys.left = false;
-  if (key === "arrowright" || key === "d") keys.right = false;
-  if (key === "enter") keys.enter = false;
+  pressedCodes.delete(event.code);
+  updatePressedActions();
+  if (event.code === "Enter") keys.enter = false;
 });
+
+mainMenu.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-menu-action]");
+  if (!button) return;
+
+  const action = button.dataset.menuAction;
+  if (action === "start") {
+    enableAudio();
+    startGame();
+  } else if (action === "resume") {
+    resumeGame();
+  } else if (action === "settings") {
+    menuReturnPage = menuPage;
+    setMenuPage("settings");
+  } else if (action === "about") {
+    menuReturnPage = menuPage;
+    setMenuPage("about");
+  } else if (action === "back") {
+    setMenuPage(menuReturnPage);
+  } else if (action === "main-menu") {
+    returnToMainMenu();
+  } else if (action === "exit") {
+    exitGame();
+  }
+});
+
+pauseButton.addEventListener("click", pauseGame);
+
+for (const name of Object.keys(volumeControls)) {
+  volumeControls[name].addEventListener("input", () => {
+    settings.volumes[name] = Number(volumeControls[name].value);
+    volumeOutputs[name].value = `${settings.volumes[name]}%`;
+    saveSettings();
+    enableAudio();
+    applyAudioVolumes();
+  });
+}
+
+for (const button of bindingButtons) {
+  button.addEventListener("click", () => {
+    beginBindingCapture(button.dataset.bindAction);
+  });
+}
 
 for (const button of document.querySelectorAll("[data-key]")) {
   const key = button.dataset.key;
   const press = (event) => {
     enableAudio();
-    event.preventEvent?.();
+    event.preventDefault();
     button.classList.add("active");
+    const jumpWasPressed = keys.jump;
     if (key === "jump") {
-      keys.jump = true;
-      keys.jumpPressed = true;
+      keys.touchJump = true;
     } else {
-      keys[key] = true;
+      keys[`touch${key[0].toUpperCase()}${key.slice(1)}`] = true;
     }
+    updatePressedActions();
+    if (key === "jump" && !jumpWasPressed) keys.jumpPressed = true;
   };
   const release = (event) => {
     event.preventDefault();
     button.classList.remove("active");
-    if (key === "jump") keys.jump = false;
-    else keys[key] = false;
+    if (key === "jump") keys.touchJump = false;
+    else keys[`touch${key[0].toUpperCase()}${key.slice(1)}`] = false;
+    updatePressedActions();
   };
   button.addEventListener("pointerdown", press);
   button.addEventListener("pointerup", release);

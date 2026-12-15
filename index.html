@@ -23,6 +23,73 @@
         </div>
         <button data-key="jump" class="jump-button" aria-label="Saltar">A</button>
       </div>
+      <button id="pause-button" class="pause-button" type="button" aria-label="Pausar partida" hidden>Ⅱ</button>
+      <section id="main-menu" class="main-menu" aria-label="Menu del juego" hidden>
+        <button class="menu-about" data-menu-action="about">ACERCA DE</button>
+        <div class="menu-panel">
+          <section class="menu-page" data-menu-page="main">
+            <h1>PIXEL QUEST</h1>
+            <p class="menu-tagline">Una aventura pixel art</p>
+            <button class="menu-button primary" data-menu-action="start">EMPEZAR</button>
+            <button class="menu-button" data-menu-action="settings">AJUSTES</button>
+            <button class="menu-button" data-menu-action="exit">SALIR</button>
+          </section>
+          <section class="menu-page" data-menu-page="settings" hidden>
+            <h2>AJUSTES</h2>
+            <h3>VOLUMEN</h3>
+            <label class="volume-control">
+              <span>General</span>
+              <input id="volume-master" type="range" min="0" max="100" step="1" />
+              <output id="volume-master-value" for="volume-master"></output>
+            </label>
+            <label class="volume-control">
+              <span>Efectos</span>
+              <input id="volume-effects" type="range" min="0" max="100" step="1" />
+              <output id="volume-effects-value" for="volume-effects"></output>
+            </label>
+            <label class="volume-control">
+              <span>Música</span>
+              <input id="volume-music" type="range" min="0" max="100" step="1" />
+              <output id="volume-music-value" for="volume-music"></output>
+            </label>
+            <p class="settings-note">La música se aplicará cuando haya una banda sonora.</p>
+            <h3>CONTROLES</h3>
+            <div class="binding-row">
+              <span>Mover izquierda</span>
+              <button class="binding-button" data-bind-action="left" type="button"></button>
+            </div>
+            <div class="binding-row">
+              <span>Mover derecha</span>
+              <button class="binding-button" data-bind-action="right" type="button"></button>
+            </div>
+            <div class="binding-row">
+              <span>Saltar</span>
+              <button class="binding-button" data-bind-action="jump" type="button"></button>
+            </div>
+            <p id="controls-hint" class="settings-note" aria-live="polite">
+              También puedes usar las flechas, W y espacio. Escape pausa o reanuda.
+            </p>
+            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+          </section>
+          <section class="menu-page" data-menu-page="pause" hidden>
+            <h2>JUEGO EN PAUSA</h2>
+            <button class="menu-button primary" data-menu-action="resume">CONTINUAR</button>
+            <button class="menu-button" data-menu-action="settings">AJUSTES</button>
+            <button class="menu-button" data-menu-action="main-menu">MENÚ PRINCIPAL</button>
+            <p class="settings-note">Pulsa Escape para continuar.</p>
+          </section>
+          <section class="menu-page" data-menu-page="about" hidden>
+            <h2>ACERCA DE</h2>
+            <p>Pixel Quest<br />Una aventura de plataformas 2D pixel art.</p>
+            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+          </section>
+          <section class="menu-page" data-menu-page="exit" hidden>
+            <h2>SALIR</h2>
+            <p>El navegador no permite cerrar esta ventana desde el juego. Puedes cerrarla manualmente.</p>
+            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+          </section>
+        </div>
+      </section>
     </main>
     <script src="game.js"></script>
   </body>

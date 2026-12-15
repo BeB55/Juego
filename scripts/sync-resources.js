@@ -16,3 +16,22 @@ for (const file of resourceFiles) {
   }
   fs.copyFileSync(source, path.join(resourcesDirectory, file));
 }
+
+function copyDirectory(source, destination) {
+  fs.mkdirSync(destination, { recursive: true });
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const sourcePath = path.join(source, entry.name);
+    const destinationPath = path.join(destination, entry.name);
+    if (entry.isDirectory()) {
+      copyDirectory(sourcePath, destinationPath);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(sourcePath, destinationPath);
+    }
+  }
+}
+
+const assetsDirectory = path.join(projectRoot, "assets");
+if (!fs.existsSync(assetsDirectory)) {
+  throw new Error("Missing game assets directory: assets");
+}
+copyDirectory(assetsDirectory, path.join(resourcesDirectory, "assets"));
