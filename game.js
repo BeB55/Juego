@@ -1,5 +1,8 @@
 "use strict";
 
+const isNeutralinoApp = Boolean(window.Neutralino && window.NL_TOKEN && window.NL_PORT);
+if (isNeutralinoApp) window.Neutralino.init();
+
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
@@ -35,7 +38,7 @@ secretPlayerOverlay.addEventListener("error", () => {
   console.error("No se pudo cargar assets/shalom-overlay.png");
 });
 secretPlayerOverlay.src = "assets/shalom-overlay.png";
-const scoreValues = { gem: 100, bill: 250, enemy: 150, lifeLoss: 200 };
+const scoreValues = { gem: 100, allGemsBonus: 500, bill: 250, enemy: 150, lifeLoss: 200 };
 const JUMP_HOLD_DURATION = 0.12;
 const JUMP_HOLD_FORCE = 250;
 
@@ -179,11 +182,14 @@ let menuPage = "main";
 let menuReturnPage = "main";
 const mainMenu = document.getElementById("main-menu");
 const pauseButton = document.getElementById("pause-button");
+const fullscreenButton = document.getElementById("fullscreen-toggle");
+const fullscreenHint = document.getElementById("fullscreen-hint");
 const menuPages = document.querySelectorAll("[data-menu-page]");
 const controlsHint = document.getElementById("controls-hint");
 const bindingButtons = document.querySelectorAll("[data-bind-action]");
 const pressedCodes = new Set();
 let bindingCaptureAction = null;
+let nativeFullscreen = false;
 let audioGains = null;
 let settingsStorageWarningShown = false;
 const settingsStorageKey = "pixel-quest-settings";
@@ -287,6 +293,13 @@ function saveSettings() {
       settingsStorageWarningShown = true;
     }
   }
+}
+
+function updateFullscreenButton() {
+  const isFullscreen = nativeFullscreen || Boolean(document.fullscreenElement);
+  document.documentElement.classList.toggle("native-fullscreen", nativeFullscreen);
+  fullscreenButton.textContent = isFullscreen ? "SALIR DE PANTALLA COMPLETA" : "PANTALLA COMPLETA";
+  fullscreenButton.setAttribute("aria-pressed", String(isFullscreen));
 }
 
 function formatBinding(code) {
@@ -742,6 +755,9 @@ function update(dt) {
   if (secretRoomActive && rectsOverlap(player, secretRoom.exit)) {
     exitSecretRoom();
   } else if (!secretRoomActive && rectsOverlap(player, level.goal)) {
+    if (player.gems === level.gems.length) {
+      player.score += scoreValues.allGemsBonus;
+    }
     state = "won";
     winTimer = 0.8;
     playSound("win");
@@ -934,6 +950,10 @@ function drawGem(gem) {
   if (gem.collected) return;
   const x = Math.round(gem.x - cameraX);
   const y = Math.round(gem.y + Math.sin(elapsed * 5 + gem.x) * 2);
+  drawGemShape(x, y);
+}
+
+function drawGemShape(x, y) {
   ctx.fillStyle = "#fff7b2";
   ctx.fillRect(x - 2, y - 4, 4, 2);
   ctx.fillStyle = "#63d9d0";
@@ -1047,13 +1067,10 @@ function drawGoal(goal = level.goal) {
 
 function drawHud() {
   if (!secretRoomActive) {
-    ctx.fillStyle = "#20233a";
-    ctx.fillRect(8, 7, 82, 18);
-    ctx.fillStyle = "#63d9d0";
-    ctx.fillRect(14, 12, 6, 8);
+    drawGemShape(10, 12);
     ctx.fillStyle = "#f1eccd";
     ctx.font = "8px Arial, Helvetica, sans-serif";
-    ctx.fillText(`x ${player.gems}/${level.gems.length}`, 24, 18);
+    ctx.fillText(`x ${player.gems}`, 16, 16);
   }
 
   ctx.fillStyle = "#f1eccd";
@@ -1061,8 +1078,14 @@ function drawHud() {
   if (secretRoomCompleted) {
     ctx.fillText(`BILLETES ${player.bankedBills}/${secretRoom.bills.length}`, 154, 18);
   }
-  ctx.fillText(`VIDAS: ${player.lives}`, 100, 18);
-  ctx.fillText(`MUERTES: ${player.deaths}`, 232, 18);
+  const lifeIconSprite = secretRoomActive ? secretPlayerSprite : playerSprite;
+  if (lifeIconSprite.complete && lifeIconSprite.naturalWidth > 0) {
+    ctx.drawImage(lifeIconSprite, 46, 2, player.w, player.h);
+    if (secretRoomActive && secretPlayerOverlay.complete && secretPlayerOverlay.naturalWidth > 0) {
+      ctx.drawImage(secretPlayerOverlay, 49, 8, 6, 7);
+    }
+  }
+  ctx.fillText(`x ${player.lives}`, 61, 18);
   ctx.fillStyle = "#20233a";
   ctx.fillText(`PUNTOS: ${player.score}`, 8, 38);
 }
@@ -1090,17 +1113,23 @@ function drawOverlay() {
     ctx.fillStyle = "#63d9d0";
     ctx.font = "9px Arial, Helvetica, sans-serif";
     ctx.fillText(`GEMAS: ${player.gems}/${level.gems.length}`, W / 2, 96);
-    ctx.fillText(`MUERTES: ${player.deaths}`, W / 2, 110);
-    ctx.fillText(`PUNTOS: ${player.score}`, W / 2, 124);
+    let resultLineY = 110;
+    if (player.gems === level.gems.length) {
+      ctx.fillText(`BONUS GEMAS: +${scoreValues.allGemsBonus}`, W / 2, resultLineY);
+      resultLineY += 12;
+    }
+    ctx.fillText(`MUERTES: ${player.deaths}`, W / 2, resultLineY);
+    ctx.fillText(`PUNTOS: ${player.score}`, W / 2, resultLineY + 14);
     if (secretRoomCompleted) {
       ctx.fillText(
         `BILLETES ${player.bankedBills}/${secretRoom.bills.length}`,
         W / 2,
-        138,
+        resultLineY + 28,
       );
     }
     ctx.fillStyle = "#f1eccd";
-    ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, 154);
+    const restartLineY = Math.max(154, resultLineY + (secretRoomCompleted ? 44 : 30));
+    ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, restartLineY);
   } else if (state === "gameover") {
     ctx.fillText("GAME OVER", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
@@ -1275,6 +1304,34 @@ mainMenu.addEventListener("click", (event) => {
 });
 
 pauseButton.addEventListener("click", pauseGame);
+
+fullscreenButton.addEventListener("click", async () => {
+  fullscreenHint.textContent = "";
+  try {
+    if (isNeutralinoApp) {
+      if (nativeFullscreen) {
+        await window.Neutralino.window.exitFullScreen();
+      } else {
+        await window.Neutralino.window.setFullScreen();
+      }
+      nativeFullscreen = !nativeFullscreen;
+      updateFullscreenButton();
+      return;
+    }
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (typeof document.documentElement.requestFullscreen === "function") {
+      await document.documentElement.requestFullscreen();
+    } else {
+      fullscreenHint.textContent = "La pantalla completa no está disponible en este ejecutable.";
+    }
+  } catch (error) {
+    console.error("No se pudo cambiar el modo de pantalla.", error);
+    fullscreenHint.textContent = "No se pudo cambiar el modo de pantalla.";
+  }
+});
+
+document.addEventListener("fullscreenchange", updateFullscreenButton);
 
 for (const name of Object.keys(volumeControls)) {
   volumeControls[name].addEventListener("input", () => {

@@ -1,3 +1,4 @@
 cosas:
-sonidos de game over, eliminacion de enemigos y victoria
+Cambiar el nombre
+sonidos de game over, eliminacion de enemigos, recoger cosas y victoria
 modificar el primer nivel

@@ -7,7 +7,7 @@ Literal es un juego hecho pura y exclusivamente por y para meme interno
 * **Moverse:** Flechas del teclado / `A` `D`
 * **Saltar:**  Barra espaciadora
 
-Al iniciar aparece el menu principal. Durante la partida, pulsa `Escape` o el boton de pausa para abrir el menu de pausa. Desde **Ajustes** puedes regular los volumenes general, de efectos y de musica, y reasignar las teclas principales. Los ajustes se guardan en este navegador.
+Al iniciar aparece el menu principal. Durante la partida, pulsa `Escape` o el boton de pausa para abrir el menu de pausa. Desde **Ajustes** puedes regular los volumenes general, de efectos y de musica, reasignar las teclas principales y activar o desactivar la pantalla completa del ejecutable. Los ajustes se guardan en este navegador. La ventana se abre en un tamano compacto y el juego ajusta su escala al espacio disponible sin deformarse. Recoger todas las gemas otorga un bonus de 500 puntos.
 
 ## 🎨 Textura de plataformas
 
@@ -26,8 +26,8 @@ Guarda las pistas de musica en `assets/audio/music/` y los efectos en `assets/au
 ## 📥 Descarga (Windows)
 
 1. Ve a la sección de **[Releases](../../releases)** en este repositorio.
-2. Descarga el archivo `PixelQuest v2.1.1.zip` de la última versión.
-3. Descomprime toda la carpeta (asegúrate de mantener el `.exe` junto al archivo `resources.neu`).
+2. Descarga el archivo `PixelQuest-release.zip` de la última versión.
+3. Extrae `PixelQuest-win_x64.exe`; los recursos del juego ya están incluidos en el ejecutable.
 4. Haz doble clic en el ejecutable para empezar a jugar.
 
 

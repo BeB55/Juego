@@ -19,7 +19,7 @@ body {
 }
 
 .game-shell {
-  width: min(100vw, 1280px);
+  width: min(100vw, 1280px, calc(100vh * 16 / 9));
   aspect-ratio: 16 / 9;
   position: relative;
   overflow: hidden;
@@ -27,6 +27,11 @@ body {
   box-shadow: 0 20px 70px #050710, inset 0 0 0 2px #7a79a8;
   background: #67b7d1;
   image-rendering: pixelated;
+}
+
+html:fullscreen .game-shell,
+html.native-fullscreen .game-shell {
+  width: min(100vw, calc(100vh * 16 / 9));
 }
 
 canvas {

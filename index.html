@@ -25,11 +25,11 @@
       </div>
       <button id="pause-button" class="pause-button" type="button" aria-label="Pausar partida" hidden>Ⅱ</button>
       <section id="main-menu" class="main-menu" aria-label="Menu del juego" hidden>
-        <button class="menu-about" data-menu-action="about">ACERCA DE</button>
+        <button class="menu-about" data-menu-action="about">CREDITOS</button>
         <div class="menu-panel">
           <section class="menu-page" data-menu-page="main">
             <h1>PIXEL QUEST</h1>
-            <p class="menu-tagline">Una aventura pixel art</p>
+            <p class="menu-tagline">Una aventura totalmente cursed</p>
             <button class="menu-button primary" data-menu-action="start">EMPEZAR</button>
             <button class="menu-button" data-menu-action="settings">AJUSTES</button>
             <button class="menu-button" data-menu-action="exit">SALIR</button>
@@ -53,6 +53,11 @@
               <output id="volume-music-value" for="volume-music"></output>
             </label>
             <p class="settings-note">El menú y el nivel 1 tienen pistas distintas. La música se pausa en la zona secreta.</p>
+            <h3>PANTALLA</h3>
+            <button id="fullscreen-toggle" class="menu-button" type="button" aria-pressed="false">
+              PANTALLA COMPLETA
+            </button>
+            <p id="fullscreen-hint" class="settings-note" aria-live="polite"></p>
             <h3>CONTROLES</h3>
             <div class="binding-row">
               <span>Mover izquierda</span>
@@ -79,8 +84,9 @@
             <p class="settings-note">Pulsa Escape para continuar.</p>
           </section>
           <section class="menu-page" data-menu-page="about" hidden>
-            <h2>ACERCA DE</h2>
-            <p>Pixel Quest<br />Una aventura de plataformas 2D pixel art.</p>
+            <h2>CREDITOS</h2>
+            <p>Muchas gracias a todos los que han contribuido al desarrollo de este juego.</p>
+            <p>Programador [TheBeBx] <br /> Diseñador [TheBeBx] <br /> Músico [Unpibe] </p>
             <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
           </section>
           <section class="menu-page" data-menu-page="exit" hidden>
@@ -91,6 +97,7 @@
         </div>
       </section>
     </main>
+    <script src="neutralino.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

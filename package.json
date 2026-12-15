@@ -5,7 +5,7 @@
   "scripts": {
     "update:neutralino": "neu update",
     "build:resources": "node scripts/sync-resources.js",
-    "build:exe": "npm run build:resources && neu build --release --embed-resources",
+    "build:exe": "npm run build:resources && neu build --embed-resources && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1",
     "start:desktop": "npm run build:resources && neu run"
   },
   "devDependencies": {

@@ -7,7 +7,11 @@
   "documentRoot": "/resources/",
   "url": "/",
   "enableServer": true,
-  "enableNativeAPI": false,
+  "enableNativeAPI": true,
+  "nativeAllowList": [
+    "window.setFullScreen",
+    "window.exitFullScreen"
+  ],
   "tokenSecurity": "one-time",
   "logging": {
     "enabled": true,
@@ -16,8 +20,8 @@
   "modes": {
     "window": {
       "title": "Pixel Quest",
-      "width": 960,
-      "height": 540,
+      "width": 800,
+      "height": 450,
       "minWidth": 640,
       "minHeight": 360,
       "center": true,
@@ -27,8 +31,10 @@
   },
   "cli": {
     "binaryName": "PixelQuest",
+    "clientLibrary": "neutralino.js",
     "resourcesPath": "/resources/",
     "extensionsPath": "/extensions/",
-    "binaryVersion": "6.3.0"
+    "binaryVersion": "6.3.0",
+    "clientVersion": "6.11.0"
   }
 }
