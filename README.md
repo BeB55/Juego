@@ -19,7 +19,7 @@ Al entrar en la zona secreta se usa `assets/Martincito ssj1.png` y se superpone 
 
 ## 🎵 Audio propio
 
-La musica del menu es `assets/audio/music/MAP-pixel-progression-1x.mp3`. El nivel 1 usa `assets/audio/music/MAP-level-1-1.mp3`; esa pista se pausa al entrar en la zona secreta y continua al salir.
+La musica del menu es `assets/audio/music/MAP-pixel-progression-1x.mp3`. El nivel 1 usa `assets/audio/music/Level-1-1.mp3`; esa pista se pausa al entrar en la zona secreta y continua al salir.
 
 Guarda las pistas de musica en `assets/audio/music/` y los efectos en `assets/audio/effects/`. Agrega los archivos a esas carpetas fuente; el empaquetado los copiara a `resources/assets/`.
 

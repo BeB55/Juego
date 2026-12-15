@@ -163,11 +163,11 @@ menuMusic.preload = "auto";
 menuMusic.addEventListener("error", () => {
   console.error("No se pudo cargar assets/audio/music/MAP-pixel-progression-1x.mp3");
 });
-const levelMusic = new Audio("assets/audio/music/MAP-level-1-1.mp3");
+const levelMusic = new Audio("assets/audio/music/Level-1-1.mp3");
 levelMusic.loop = true;
 levelMusic.preload = "auto";
 levelMusic.addEventListener("error", () => {
-  console.error("No se pudo cargar assets/audio/music/MAP-level-1-1.mp3");
+  console.error("No se pudo cargar assets/audio/music/Level-1-1.mp3");
 });
 const jumpSound = new Audio("assets/audio/effects/Salto.mp3");
 jumpSound.preload = "auto";
@@ -188,6 +188,7 @@ let audioGains = null;
 let settingsStorageWarningShown = false;
 const settingsStorageKey = "pixel-quest-settings";
 const settingsVersion = 3;
+const audioOutputScale = 0.5;
 const defaultSettings = {
   volumes: { master: 100, effects: 100, music: 40 },
   controls: { left: "KeyA", right: "KeyD", jump: "Space" },
@@ -406,16 +407,18 @@ function enableAudio() {
 }
 
 function applyAudioVolumes() {
-  const musicVolume = (settings.volumes.master * settings.volumes.music) / 10000;
+  const masterVolume = settings.volumes.master / 100;
+  const musicVolume = masterVolume * (settings.volumes.music / 100) * audioOutputScale;
   menuMusic.volume = musicVolume;
   levelMusic.volume = musicVolume;
-  jumpSound.volume = (settings.volumes.master * settings.volumes.effects) / 10000;
+  jumpSound.volume = masterVolume * (settings.volumes.effects / 100) * audioOutputScale;
   if (!audioGains || !audioContext) {
     return;
   }
   const now = audioContext.currentTime;
   for (const name of Object.keys(audioGains)) {
-    audioGains[name].gain.setTargetAtTime(settings.volumes[name] / 100, now, 0.02);
+    const outputScale = name === "master" ? audioOutputScale : 1;
+    audioGains[name].gain.setTargetAtTime((settings.volumes[name] / 100) * outputScale, now, 0.02);
   }
 }
 

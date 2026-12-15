@@ -1,4 +1,3 @@
 cosas:
 
-Agregar musica ambiente con Suno
 modificar el primer nivel
