@@ -2,11 +2,18 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="manifest" href="manifest.json" />
-
     <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js');
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = "manifest.json";
+        document.head.appendChild(manifestLink);
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("sw.js").catch((error) => {
+            console.error("No se pudo registrar el Service Worker.", error);
+          });
+        }
       }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -33,6 +40,13 @@
             <button class="menu-button primary" data-menu-action="start">EMPEZAR</button>
             <button class="menu-button" data-menu-action="settings">AJUSTES</button>
             <button class="menu-button" data-menu-action="exit">SALIR</button>
+          </section>
+          <section class="menu-page" data-menu-page="players" hidden>
+            <h2>JUGADORES</h2>
+            <p>Selecciona cuántas personas jugarán.</p>
+            <button class="menu-button primary" data-menu-action="start-one-player">1 JUGADOR</button>
+            <button class="menu-button" data-menu-action="start-two-player">2 JUGADORES</button>
+            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
           </section>
           <section class="menu-page" data-menu-page="settings" hidden>
             <h2>AJUSTES</h2>
@@ -97,6 +111,7 @@
       </section>
     </main>
     <script src="neutralino.js"></script>
+    <script src="pixi.min.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

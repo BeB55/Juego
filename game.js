@@ -28,11 +28,111 @@ playerSprite.addEventListener("error", () => {
   console.error("No se pudo cargar assets/Martincito.png");
 });
 playerSprite.src = "assets/Martincito.png";
+function loadPixiAnimation(framePaths, animationSpeed) {
+  return Promise.all(framePaths.map((src) => new Promise((resolve, reject) => {
+    const frame = new Image();
+    frame.addEventListener("load", () => resolve(PIXI.Texture.from(frame)), { once: true });
+    frame.addEventListener("error", () => reject(new Error(`No se pudo cargar ${src}`)), { once: true });
+    frame.src = src;
+  }))).then((textures) => createPixiAnimation(textures, animationSpeed));
+}
+
+function createPixiAnimation(textures, animationSpeed) {
+  const animation = new PIXI.AnimatedSprite({
+    textures,
+    animationSpeed,
+    loop: true,
+    autoUpdate: true,
+  });
+  animation.gotoAndStop(0);
+  return animation;
+}
+
+function loadPixiSpriteSheet(src, frameCount, frameWidth, frameHeight) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.addEventListener("load", () => {
+      try {
+        const sheet = PIXI.Texture.from(image);
+        const frames = Array.from({ length: frameCount }, (_, index) =>
+          new PIXI.Texture({
+            source: sheet.source,
+            frame: new PIXI.Rectangle(index * frameWidth, 0, frameWidth, frameHeight),
+          }));
+        resolve(frames);
+      } catch (error) {
+        reject(error);
+      }
+    }, { once: true });
+    image.addEventListener("error", () => reject(new Error(`No se pudo cargar ${src}`)), { once: true });
+    image.src = src;
+  });
+}
+
+function syncPixiAnimation(animation, active) {
+  if (!animation) return;
+  if (active && !animation.playing) {
+    animation.play();
+  } else if (!active && (animation.playing || animation.currentFrame !== 0)) {
+    animation.gotoAndStop(0);
+  }
+}
+
+function drawPixiTexture(texture, x, y, width, height) {
+  const frame = texture.frame;
+  ctx.drawImage(
+    texture.source.resource,
+    frame.x, frame.y, frame.width, frame.height,
+    x, y, width, height,
+  );
+}
+
+let floraAnimations = null;
+loadPixiSpriteSheet("assets/plantas_animadas.png", 9, 16, 16).then((frames) => {
+  floraAnimations = {
+    flowers: [
+      createPixiAnimation(frames.slice(0, 2), 0.045),
+      createPixiAnimation(frames.slice(2, 4), 0.045),
+      createPixiAnimation(frames.slice(4, 6), 0.045),
+    ],
+    bushes: frames.slice(6, 9),
+  };
+}).catch((error) => {
+  console.error("No se pudieron cargar los nuevos sprites de flores y arbustos.", error);
+});
+
+let playerWalkAnimation = null;
+loadPixiAnimation([
+  "assets/Martincito_caminar1.png",
+  "assets/Martincito_caminar2.png",
+], 0.12).then((animation) => {
+  playerWalkAnimation = animation;
+}).catch((error) => {
+  console.error("No se pudo preparar la animación al caminar del jugador.", error);
+});
+let secretPlayerWalkAnimation = null;
+loadPixiAnimation([
+  "assets/Martincito ssj1_caminar1.png",
+  "assets/Martincito ssj1_caminar2.png",
+], 0.12).then((animation) => {
+  secretPlayerWalkAnimation = animation;
+}).catch((error) => {
+  console.error("No se pudo preparar la animación al caminar de SSJ1.", error);
+});
 const enemySprite = new Image();
 enemySprite.addEventListener("error", () => {
   console.error("No se pudo cargar assets/JUDIO.png");
 });
 enemySprite.src = "assets/JUDIO.png";
+let enemyWalkAnimation = null;
+loadPixiAnimation([
+  "assets/JUDIO_caminar1.png",
+  "assets/JUDIO_caminar2.png",
+], 0.12).then((animation) => {
+  enemyWalkAnimation = animation;
+}).catch((error) => {
+  console.error("No se pudo preparar la animación al caminar del enemigo.", error);
+});
 const secretPlayerSprite = new Image();
 secretPlayerSprite.addEventListener("error", () => {
   console.error("No se pudo cargar assets/Martincito ssj1.png");
@@ -48,11 +148,6 @@ coinTexture.addEventListener("error", () => {
   console.error("No se pudo cargar assets/Moneda.png");
 });
 coinTexture.src = "assets/Moneda.png";
-const coinNumber = new Image();
-coinNumber.addEventListener("error", () => {
-  console.error("No se pudo cargar assets/uno.png");
-});
-coinNumber.src = "assets/uno.png";
 const scoreValues = { coin: 100, bill: 250, enemy: 150, lifeLoss: 200 };
 const LEVEL_TIME_LIMIT_SECONDS = 300;
 const JUMP_HOLD_DURATION = 0.1;
@@ -110,10 +205,10 @@ const level = {
 const bushes = [
   { x: 112, y: 160, variant: 0 },
   { x: 307, y: 160, variant: 1 },
-  { x: 523, y: 160, variant: 0 },
-  { x: 682, y: 142, variant: 1 },
-  { x: 778, y: 124, variant: 0 },
-  { x: 875, y: 142, variant: 1 },
+  { x: 523, y: 160, variant: 2 },
+  { x: 682, y: 142, variant: 0 },
+  { x: 778, y: 124, variant: 1 },
+  { x: 875, y: 142, variant: 2 },
   { x: 988, y: 160, variant: 0 },
   { x: 1080, y: 140, variant: 1 },
   { x: 1178, y: 160, variant: 0 },
@@ -126,10 +221,10 @@ const menuPlatforms = [
   { x: 119, y: 143, w: 42, h: 8 },
 ];
 const menuFlowers = [
-  { x: 22, y: 160, color: "#f4d35e" },
-  { x: 98, y: 160, color: "#f28c8c" },
-  { x: 202, y: 160, color: "#e8d7ff" },
-  { x: 300, y: 160, color: "#fff1e0" },
+  { x: 22, y: 160, variant: 0 },
+  { x: 98, y: 160, variant: 1 },
+  { x: 202, y: 160, variant: 2 },
+  { x: 300, y: 160, variant: 0 },
 ];
 
 const secretRoom = {
@@ -150,7 +245,7 @@ const secretRoom = {
 };
 
 const initialEnemies = level.enemies.map((enemy) => ({ ...enemy }));
-const flowerColors = ["#f4d35e", "#f28c8c", "#e8d7ff", "#fff1e0"];
+const flowerColors = ["#f4d35e", "#f28c8c", "#e8d7ff"];
 const flowers = [];
 
 for (const platform of level.platforms) {
@@ -162,7 +257,7 @@ for (const platform of level.platforms) {
     flowers.push({
       x: platform.x + margin + offset * (platform.w - margin * 2),
       y: platform.y,
-      color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+      variant: Math.floor(Math.random() * 3),
     });
   }
 }
@@ -187,6 +282,36 @@ const player = {
   deaths: 0,
   lives: 3,
 };
+
+const playerProfiles = [
+  { lives: 3, score: 0, deaths: 0, bankedBills: 0 },
+  { lives: 3, score: 0, deaths: 0, bankedBills: 0 },
+];
+const profileStatKeys = ["lives", "score", "deaths", "bankedBills"];
+let playersInMatch = 1;
+let activePlayerIndex = 0;
+
+function saveActivePlayerProfile() {
+  const profile = playerProfiles[activePlayerIndex];
+  for (const stat of profileStatKeys) {
+    profile[stat] = player[stat];
+  }
+}
+
+function loadPlayerProfile(index) {
+  const profile = playerProfiles[index];
+  for (const stat of profileStatKeys) {
+    player[stat] = profile[stat];
+  }
+}
+
+function findNextPlayerWithLives() {
+  for (let offset = 1; offset <= playersInMatch; offset++) {
+    const index = (activePlayerIndex + offset) % playersInMatch;
+    if (playerProfiles[index].lives > 0) return index;
+  }
+  return -1;
+}
 
 let cameraX = 0;
 let state = "title";
@@ -701,13 +826,42 @@ function loseLife() {
   player.deaths++;
   player.lives--;
   player.score = Math.max(0, player.score - scoreValues.lifeLoss);
-  playSound(player.lives <= 0 ? "gameover" : "hurt");
+  saveActivePlayerProfile();
+  const nextPlayerIndex = playersInMatch > 1
+    ? findNextPlayerWithLives()
+    : player.lives > 0 ? activePlayerIndex : -1;
+  playSound(nextPlayerIndex === -1 ? "gameover" : "hurt");
   secretRoomActive = false;
   secretCodeBuffer = "";
   secretReturn = null;
-  resetPlayer();
   resetEnemies();
   for (const coin of level.coins) coin.collected = false;
+
+  if (playersInMatch > 1) {
+    for (const bill of secretRoom.bills) bill.collected = false;
+    player.secretBills = 0;
+    secretRoomCompleted = false;
+    elapsed = 0;
+    levelTimeRemaining = LEVEL_TIME_LIMIT_SECONDS;
+    cameraX = 0;
+    clearPlayerInput();
+    resetPlayer();
+
+    if (nextPlayerIndex === -1) {
+      state = "gameover";
+      levelMusic.pause();
+      return;
+    }
+
+    activePlayerIndex = nextPlayerIndex;
+    loadPlayerProfile(activePlayerIndex);
+    player.secretBills = 0;
+    state = "playing";
+    playLevelMusic(true);
+    return;
+  }
+
+  resetPlayer();
   if (!secretRoomCompleted) {
     for (const bill of secretRoom.bills) bill.collected = false;
     player.secretBills = 0;
@@ -725,16 +879,20 @@ function update(dt) {
   if (state === "paused") return;
   updateFallingEnemies(dt);
   if (state === "title") {
-    if (menuPage === "main" && (keys.jump || keys.enter)) startGame();
+    if (menuPage === "main" && (keys.jump || keys.enter)) {
+      menuReturnPage = "main";
+      setMenuPage("players");
+      clearPlayerInput();
+    }
     return;
   }
   if (state === "gameover") {
-    if (keys.jump || keys.enter) startGame();
+    if (keys.jump || keys.enter) startGame(playersInMatch);
     return;
   }
   if (state === "won") {
     winTimer -= dt;
-    if (winTimer <= 0 && (keys.jump || keys.enter)) startGame();
+    if (winTimer <= 0 && (keys.jump || keys.enter)) startGame(playersInMatch);
     return;
   }
 
@@ -875,15 +1033,20 @@ function resolveCollisions(axis) {
   }
 }
 
-function startGame() {
+function startGame(playerCount = 1) {
+  playersInMatch = playerCount;
+  activePlayerIndex = 0;
+  for (const profile of playerProfiles) {
+    profile.lives = 3;
+    profile.score = 0;
+    profile.deaths = 0;
+    profile.bankedBills = 0;
+  }
+  loadPlayerProfile(activePlayerIndex);
   for (const coin of level.coins) coin.collected = false;
   for (const bill of secretRoom.bills) bill.collected = false;
   resetEnemies();
   player.secretBills = 0;
-  player.bankedBills = 0;
-  player.score = 0;
-  player.deaths = 0;
-  player.lives = 3;
   elapsed = 0;
   levelTimeRemaining = LEVEL_TIME_LIMIT_SECONDS;
   secretRoomActive = false;
@@ -1076,10 +1239,15 @@ function drawFlowers() {
   for (const flower of flowers) {
     const x = Math.round(flower.x - cameraX);
     const y = flower.y;
+    const animation = floraAnimations && floraAnimations.flowers[flower.variant];
+    if (animation) {
+      drawPixiTexture(animation.texture, x - 8, y - 16, 16, 16);
+      continue;
+    }
     ctx.fillStyle = "#3d814e";
     ctx.fillRect(x, y - 5, 1, 5);
     ctx.fillRect(x - 1, y - 3, 2, 1);
-    ctx.fillStyle = flower.color;
+    ctx.fillStyle = flowerColors[flower.variant];
     ctx.fillRect(x - 2, y - 8, 2, 2);
     ctx.fillRect(x + 1, y - 8, 2, 2);
     ctx.fillRect(x - 1, y - 10, 2, 2);
@@ -1091,6 +1259,11 @@ function drawFlowers() {
 function drawBush(bush) {
   const x = Math.round(bush.x - cameraX);
   const y = bush.y;
+  const texture = floraAnimations && floraAnimations.bushes[bush.variant];
+  if (texture) {
+    drawPixiTexture(texture, x - 2, y - 16, 16, 16);
+    return;
+  }
   ctx.fillStyle = "#28543d";
   ctx.fillRect(x, y - 4, 12, 4);
 
@@ -1102,7 +1275,7 @@ function drawBush(bush) {
     ctx.fillStyle = "#86ba57";
     ctx.fillRect(x + 2, y - 5, 2, 1);
     ctx.fillRect(x + 7, y - 6, 2, 1);
-  } else {
+  } else if (bush.variant === 1) {
     ctx.fillRect(x + 2, y - 8, 8, 5);
     ctx.fillRect(x + 4, y - 10, 4, 3);
     ctx.fillStyle = "#4b8b51";
@@ -1111,6 +1284,15 @@ function drawBush(bush) {
     ctx.fillStyle = "#86ba57";
     ctx.fillRect(x + 3, y - 7, 2, 2);
     ctx.fillRect(x + 6, y - 9, 2, 2);
+  } else {
+    ctx.fillRect(x + 1, y - 6, 10, 6);
+    ctx.fillRect(x + 4, y - 9, 5, 5);
+    ctx.fillStyle = "#4b8b51";
+    ctx.fillRect(x + 2, y - 5, 9, 2);
+    ctx.fillRect(x + 5, y - 8, 4, 3);
+    ctx.fillStyle = "#86ba57";
+    ctx.fillRect(x + 3, y - 5, 2, 1);
+    ctx.fillRect(x + 7, y - 8, 2, 1);
   }
 }
 
@@ -1142,13 +1324,6 @@ function drawCoinShape(x, y) {
     ctx.fillRect(x - 1, y - 1, 1, 3);
     ctx.fillRect(x, y + 2, 2, 1);
   }
-
-  if (coinNumber.complete && coinNumber.naturalWidth > 0) {
-    ctx.save();
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(coinNumber, x - 3, y - 3, 6, 6);
-    ctx.restore();
-  }
 }
 
 function drawBillStack(bill) {
@@ -1167,19 +1342,28 @@ function drawBillStack(bill) {
 
 function drawEnemy(enemy) {
   const x = Math.round(enemy.x - cameraX);
-  const y = enemy.y - 2;
+  const walking = state === "playing" && !secretRoomActive && !enemy.dying;
+  const walkFrame = walking && enemyWalkAnimation;
+  const bob = enemy.dying || walkFrame
+    ? 0
+    : Math.round(Math.sin(backgroundTime * 9 + enemy.min) * 1);
+  const y = Math.round(enemy.y - 2 + bob);
+  const activeTexture = walkFrame ? enemyWalkAnimation.texture : null;
+  const activeSpriteReady = Boolean(activeTexture) ||
+    (enemySprite.complete && enemySprite.naturalWidth > 0);
   ctx.save();
   if (enemy.dying) {
     ctx.translate(x + 6, y + 7);
     ctx.rotate(Math.PI);
     ctx.translate(-x - 6, -y - 7);
-  } else if (enemySprite.complete && enemySprite.naturalWidth > 0 && enemy.dir < 0) {
+  } else if (activeSpriteReady && enemy.dir < 0) {
     ctx.translate(x + 6, y + 7);
     ctx.scale(-1, 1);
     ctx.translate(-x - 6, -y - 7);
   }
-  if (enemySprite.complete && enemySprite.naturalWidth > 0) {
-    ctx.drawImage(enemySprite, x, y, 12, 14);
+  if (activeSpriteReady) {
+    if (activeTexture) drawPixiTexture(activeTexture, x, y, 12, 14);
+    else ctx.drawImage(enemySprite, x, y, 12, 14);
   } else {
     ctx.fillStyle = "#3a2b42";
     ctx.fillRect(x + 1, y + 3, 10, 9);
@@ -1203,21 +1387,31 @@ function drawSecretCollectionMessage() {
 }
 
 function drawPlayer() {
+  const walking = state === "playing" && player.grounded && Math.abs(player.vx) > 8;
   if (player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 === 0) return;
   const x = Math.round(player.x - cameraX);
-  const y = Math.round(player.y);
+  const bobSpeed = 3.5;
+  const bobAmplitude = walking ? 0 : 0.75;
+  const y = Math.round(player.y + Math.sin(backgroundTime * bobSpeed) * bobAmplitude);
+  const walkAnimation = secretRoomActive ? secretPlayerWalkAnimation : playerWalkAnimation;
+  const walkFrame = walking && walkAnimation;
+  const activeTexture = walkFrame ? walkAnimation.texture : null;
   const activeSprite = secretRoomActive ? secretPlayerSprite : playerSprite;
-  if (activeSprite.complete && activeSprite.naturalWidth > 0) {
+  const activeSpriteReady = Boolean(activeTexture) ||
+    (activeSprite.complete && activeSprite.naturalWidth > 0);
+  if (activeSpriteReady) {
     ctx.save();
     if (player.facing < 0) {
       ctx.translate(x + player.w, y);
       ctx.scale(-1, 1);
-      ctx.drawImage(activeSprite, 0, 0, player.w, player.h);
+      if (activeTexture) drawPixiTexture(activeTexture, 0, 0, player.w, player.h);
+      else ctx.drawImage(activeSprite, 0, 0, player.w, player.h);
       if (secretRoomActive && secretPlayerOverlay.complete && secretPlayerOverlay.naturalWidth > 0) {
         ctx.drawImage(secretPlayerOverlay, 3, 6, 6, 7);
       }
     } else {
-      ctx.drawImage(activeSprite, x, y, player.w, player.h);
+      if (activeTexture) drawPixiTexture(activeTexture, x, y, player.w, player.h);
+      else ctx.drawImage(activeSprite, x, y, player.w, player.h);
       if (secretRoomActive && secretPlayerOverlay.complete && secretPlayerOverlay.naturalWidth > 0) {
         ctx.drawImage(secretPlayerOverlay, x + 3, y + 6, 6, 7);
       }
@@ -1306,7 +1500,7 @@ function drawHud() {
   ctx.textAlign = "left";
   ctx.fillStyle = "#f1eccd";
   ctx.font = "8px Arial, Helvetica, sans-serif";
-  if (secretRoomCompleted) {
+  if (secretRoomCompleted || player.bankedBills > 0) {
     ctx.fillText(`BILLETES ${player.bankedBills}/${secretRoom.bills.length}`, 154, 18);
   }
   const lifeIconSprite = secretRoomActive ? secretPlayerSprite : playerSprite;
@@ -1316,7 +1510,10 @@ function drawHud() {
       ctx.drawImage(secretPlayerOverlay, 49, 8, 6, 7);
     }
   }
-  ctx.fillText(`x ${player.lives}`, 61, 18);
+  const livesLabel = playersInMatch > 1
+    ? `J${activePlayerIndex + 1} x ${player.lives}`
+    : `x ${player.lives}`;
+  ctx.fillText(livesLabel, 61, 18);
   const totalSeconds = Math.ceil(levelTimeRemaining);
   ctx.textAlign = "right";
   ctx.fillText(String(totalSeconds), W - 25, 13);
@@ -1353,13 +1550,17 @@ function drawOverlay() {
     ctx.fillStyle = "#f4d35e";
     ctx.fillText("PRESIONA ESPACIO", W / 2, 150);
   } else if (state === "won") {
-    ctx.fillText("¡NIVEL COMPLETADO!", W / 2, 76);
+    ctx.fillText(
+      playersInMatch > 1 ? `¡GANA JUGADOR ${activePlayerIndex + 1}!` : "¡NIVEL COMPLETADO!",
+      W / 2,
+      76,
+    );
     ctx.fillStyle = "#63d9d0";
     ctx.font = "9px Arial, Helvetica, sans-serif";
     const resultLineY = 100;
     ctx.fillText(`MUERTES: ${player.deaths}`, W / 2, resultLineY);
     ctx.fillText(`PUNTOS: ${player.score}`, W / 2, resultLineY + 14);
-    if (secretRoomCompleted) {
+    if (secretRoomCompleted || player.bankedBills > 0) {
       ctx.fillText(
         `BILLETES ${player.bankedBills}/${secretRoom.bills.length}`,
         W / 2,
@@ -1370,11 +1571,22 @@ function drawOverlay() {
     const restartLineY = Math.max(154, resultLineY + (secretRoomCompleted ? 44 : 30));
     ctx.fillText("ESPACIO PARA JUGAR DE NUEVO", W / 2, restartLineY);
   } else if (state === "gameover") {
-    ctx.fillText("GAME OVER", W / 2, 76);
+    ctx.fillText(playersInMatch > 1 ? "FIN DE PARTIDA" : "GAME OVER", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
     ctx.font = "8px Arial, Helvetica, sans-serif";
-    ctx.fillText("Tu alma ha sido vendida a Netanyahu, perdedor!", W / 2, 100);
-    ctx.fillText(`PUNTOS: ${player.score}`, W / 2, 116);
+    if (playersInMatch > 1) {
+      for (let index = 0; index < playersInMatch; index++) {
+        const profile = playerProfiles[index];
+        ctx.fillText(
+          `J${index + 1}: ${profile.score} PTS · ${profile.bankedBills} BILLETES`,
+          W / 2,
+          106 + index * 14,
+        );
+      }
+    } else {
+      ctx.fillText("Tu alma ha sido vendida a Netanyahu, perdedor!", W / 2, 100);
+      ctx.fillText(`PUNTOS: ${player.score}`, W / 2, 116);
+    }
     ctx.fillStyle = "#f4d35e";
     ctx.fillText("PRESIONA ESPACIO PARA REINICIAR", W / 2, 140);
   }
@@ -1394,9 +1606,14 @@ function drawMenuBackground() {
   for (const flower of menuFlowers) {
     const x = flower.x;
     const y = flower.y;
+    const animation = floraAnimations && floraAnimations.flowers[flower.variant];
+    if (animation) {
+      drawPixiTexture(animation.texture, x - 8, y - 16, 16, 16);
+      continue;
+    }
     ctx.fillStyle = "#3d814e";
     ctx.fillRect(x, y - 5, 1, 5);
-    ctx.fillStyle = flower.color;
+    ctx.fillStyle = flowerColors[flower.variant];
     ctx.fillRect(x - 2, y - 8, 2, 2);
     ctx.fillRect(x + 1, y - 8, 2, 2);
     ctx.fillRect(x - 1, y - 10, 2, 2);
@@ -1414,6 +1631,18 @@ function drawMenuBackground() {
 }
 
 function draw() {
+  const playerWalking = state === "playing" && player.grounded && Math.abs(player.vx) > 8;
+  const enemiesWalking = state === "playing" && !secretRoomActive &&
+    level.enemies.some((enemy) => !enemy.dying);
+  syncPixiAnimation(playerWalkAnimation, playerWalking && !secretRoomActive);
+  syncPixiAnimation(secretPlayerWalkAnimation, playerWalking && secretRoomActive);
+  syncPixiAnimation(enemyWalkAnimation, enemiesWalking);
+  if (floraAnimations) {
+    for (const animation of floraAnimations.flowers) {
+      syncPixiAnimation(animation, state !== "paused");
+    }
+  }
+
   if (state === "title") {
     drawMenuBackground();
     syncMenuVisibility();
@@ -1457,7 +1686,6 @@ function loop(time) {
 }
 
 window.addEventListener("keydown", (event) => {
-  enableAudio();
   const key = event.key.toLowerCase();
   const code = event.code;
   const handled = [
@@ -1490,13 +1718,13 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   const startsGame = (
-    (state === "title" && menuPage === "main") ||
     state === "gameover" ||
     (state === "won" && winTimer <= 0)
   ) && (code === "Enter" || matchesControl("jump", code));
   if (startsGame) {
     event.preventDefault();
-    startGame();
+    enableAudio();
+    startGame(state === "title" ? 1 : playersInMatch);
     return;
   }
   if (state === "title" && menuMusic.paused) playMenuMusic();
@@ -1522,10 +1750,23 @@ mainMenu.addEventListener("click", (event) => {
   if (!button) return;
 
   const action = button.dataset.menuAction;
-  if (state === "title" && action !== "start" && menuMusic.paused) playMenuMusic();
+  if (
+    state === "title" &&
+    action !== "start-one-player" &&
+    action !== "start-two-player" &&
+    menuMusic.paused
+  ) {
+    playMenuMusic();
+  }
   if (action === "start") {
+    menuReturnPage = menuPage;
+    setMenuPage("players");
+  } else if (action === "start-one-player") {
     enableAudio();
-    startGame();
+    startGame(1);
+  } else if (action === "start-two-player") {
+    enableAudio();
+    startGame(2);
   } else if (action === "resume") {
     resumeGame();
   } else if (action === "settings") {
@@ -1578,7 +1819,6 @@ for (const name of Object.keys(volumeControls)) {
     settings.volumes[name] = Number(volumeControls[name].value);
     volumeOutputs[name].value = `${settings.volumes[name]}%`;
     saveSettings();
-    enableAudio();
     applyAudioVolumes();
   });
 }

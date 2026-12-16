@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "..");
 const resourcesDirectory = path.join(projectRoot, "resources");
-const resourceFiles = ["index.html", "styles.css", "game.js", "manifest.json", "sw.js", "neutralino.js"];
+const resourceFiles = ["index.html", "styles.css", "game.js", "pixi.min.js", "manifest.json", "sw.js", "neutralino.js"];
 
 fs.mkdirSync(resourcesDirectory, { recursive: true });
 
