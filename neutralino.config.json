@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
-  "applicationId": "com.pixelquest.game",
+  "applicationId": "com.pixelrealms.game",
   "version": "1.0.0",
   "defaultMode": "window",
   "port": 0,
@@ -19,7 +19,7 @@
   },
   "modes": {
     "window": {
-      "title": "Pixel Quest",
+      "title": "Pixel Realms",
       "width": 800,
       "height": 450,
       "minWidth": 640,
@@ -30,7 +30,7 @@
     }
   },
   "cli": {
-    "binaryName": "PixelQuest",
+    "binaryName": "PixelRealms",
     "clientLibrary": "neutralino.js",
     "resourcesPath": "/resources/",
     "extensionsPath": "/extensions/",

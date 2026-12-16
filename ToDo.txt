@@ -1,4 +1,10 @@
-cosas:
-Cambiar el nombre
-sonidos de game over, eliminacion de enemigos, recoger cosas y victoria
-modificar el primer nivel
+Corto plazo:
+modificar el primer nivel (vidas secretas, etc.)
+Segundo nivel (enemigos, tema, etc.)
+
+
+
+
+futuro:
+
+implemtentar la posibilidad de un jugador 2 estilo mario bros

@@ -13,8 +13,8 @@ const W = canvas.width / SCALE;
 const H = canvas.height / SCALE;
 const keys = { touchLeft: false, touchRight: false, touchJump: false };
 const colors = {
-  skyTop: "#67b7d1",
-  skyBottom: "#b9d99b",
+  skyTop: "#c77b50",
+  skyBottom: "#e6c996",
   ink: "#20233a",
   dirt: "#80634b",
 };
@@ -28,6 +28,11 @@ playerSprite.addEventListener("error", () => {
   console.error("No se pudo cargar assets/Martincito.png");
 });
 playerSprite.src = "assets/Martincito.png";
+const enemySprite = new Image();
+enemySprite.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/JUDIO.png");
+});
+enemySprite.src = "assets/JUDIO.png";
 const secretPlayerSprite = new Image();
 secretPlayerSprite.addEventListener("error", () => {
   console.error("No se pudo cargar assets/Martincito ssj1.png");
@@ -38,44 +43,81 @@ secretPlayerOverlay.addEventListener("error", () => {
   console.error("No se pudo cargar assets/shalom-overlay.png");
 });
 secretPlayerOverlay.src = "assets/shalom-overlay.png";
-const scoreValues = { gem: 100, allGemsBonus: 500, bill: 250, enemy: 150, lifeLoss: 200 };
-const JUMP_HOLD_DURATION = 0.12;
-const JUMP_HOLD_FORCE = 250;
+const coinTexture = new Image();
+coinTexture.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/Moneda.png");
+});
+coinTexture.src = "assets/Moneda.png";
+const coinNumber = new Image();
+coinNumber.addEventListener("error", () => {
+  console.error("No se pudo cargar assets/uno.png");
+});
+coinNumber.src = "assets/uno.png";
+const scoreValues = { coin: 100, bill: 250, enemy: 150, lifeLoss: 200 };
+const LEVEL_TIME_LIMIT_SECONDS = 300;
+const JUMP_HOLD_DURATION = 0.1;
+const JUMP_HOLD_FORCE = 580;
 
 const level = {
   spawn: { x: 18, y: 128 },
-  goal: { x: 824, y: 126, w: 20, h: 34 },
-  gems: [
-    { x: 86, y: 116 },
-    { x: 180, y: 76 },
-    { x: 285, y: 116 },
-    { x: 398, y: 84 },
-    { x: 510, y: 116 },
-    { x: 635, y: 72 },
-    { x: 742, y: 116 },
+  goal: { x: 1710, y: 126, w: 20, h: 34 },
+  coins: [
+    { x: 78, y: 116 },
+    { x: 145, y: 108 },
+    { x: 255, y: 116 },
+    { x: 355, y: 108 },
+    { x: 470, y: 116 },
+    { x: 575, y: 108 },
+    { x: 660, y: 112 },
+    { x: 763, y: 94 },
+    { x: 863, y: 112 },
+    { x: 960, y: 130 },
+    { x: 1065, y: 110 },
+    { x: 1165, y: 116 },
+    { x: 1268, y: 114 },
+    { x: 1352, y: 96 },
+    { x: 1439, y: 96 },
+    { x: 1526, y: 96 },
+    { x: 1613, y: 96 },
+    { x: 1700, y: 130 },
   ],
   platforms: [
-    { x: 0, y: 160, w: 110, h: 20 },
-    { x: 128, y: 160, w: 74, h: 20 },
-    { x: 220, y: 160, w: 112, h: 20 },
-    { x: 350, y: 160, w: 90, h: 20 },
-    { x: 458, y: 160, w: 100, h: 20 },
-    { x: 575, y: 160, w: 78, h: 20 },
-    { x: 670, y: 160, w: 170, h: 20 },
-    { x: 74, y: 132, w: 38, h: 8 },
-    { x: 166, y: 104, w: 40, h: 8 },
-    { x: 264, y: 132, w: 42, h: 8 },
-    { x: 386, y: 112, w: 42, h: 8 },
-    { x: 496, y: 132, w: 38, h: 8 },
-    { x: 620, y: 100, w: 44, h: 8 },
-    { x: 724, y: 132, w: 38, h: 8 },
+    { x: 0, y: 160, w: 180, h: 20 },
+    { x: 205, y: 160, w: 180, h: 20 },
+    { x: 420, y: 160, w: 180, h: 20 },
+    { x: 635, y: 142, w: 70, h: 20 },
+    { x: 735, y: 124, w: 65, h: 20 },
+    { x: 830, y: 142, w: 70, h: 20 },
+    { x: 930, y: 160, w: 85, h: 20 },
+    { x: 1035, y: 140, w: 70, h: 20 },
+    { x: 1130, y: 160, w: 75, h: 20 },
+    { x: 1255, y: 142, w: 30, h: 8 },
+    { x: 1338, y: 128, w: 30, h: 8 },
+    { x: 1425, y: 136, w: 30, h: 8 },
+    { x: 1512, y: 118, w: 30, h: 8 },
+    { x: 1599, y: 132, w: 30, h: 8 },
+    { x: 1686, y: 160, w: 100, h: 20 },
   ],
   enemies: [
-    { x: 238, y: 148, min: 224, max: 326, dir: 1, speed: 20 },
-    { x: 470, y: 148, min: 462, max: 552, dir: -1, speed: 24 },
-    { x: 680, y: 148, min: 672, max: 800, dir: 1, speed: 22 },
+    { x: 280, y: 148, min: 230, max: 370, dir: 1, speed: 14 },
+    { x: 660, y: 130, min: 640, max: 685, dir: -1, speed: 14 },
+    { x: 965, y: 148, min: 940, max: 995, dir: 1, speed: 16 },
+    { x: 1520, y: 106, min: 1513, max: 1530, dir: 1, speed: 10 },
+    { x: 1725, y: 148, min: 1705, max: 1760, dir: -1, speed: 20 },
   ],
 };
+
+const bushes = [
+  { x: 112, y: 160, variant: 0 },
+  { x: 307, y: 160, variant: 1 },
+  { x: 523, y: 160, variant: 0 },
+  { x: 682, y: 142, variant: 1 },
+  { x: 778, y: 124, variant: 0 },
+  { x: 875, y: 142, variant: 1 },
+  { x: 988, y: 160, variant: 0 },
+  { x: 1080, y: 140, variant: 1 },
+  { x: 1178, y: 160, variant: 0 },
+];
 
 const menuPlatforms = [
   { x: 0, y: 160, w: 320, h: 20 },
@@ -133,13 +175,12 @@ const player = {
   vx: 0,
   vy: 0,
   speed: 72,
-  jump: 220,
+  jump: 176,
   grounded: false,
   coyote: 0,
   jumpHoldTime: 0,
   facing: 1,
   invulnerable: 0,
-  gems: 0,
   secretBills: 0,
   bankedBills: 0,
   score: 0,
@@ -151,6 +192,7 @@ let cameraX = 0;
 let state = "title";
 let winTimer = 0;
 let elapsed = 0;
+let levelTimeRemaining = LEVEL_TIME_LIMIT_SECONDS;
 let backgroundTime = 0;
 let lastTime = 0;
 let secretRoomActive = false;
@@ -178,6 +220,19 @@ jumpSound.addEventListener("error", () => {
   console.error("No se pudo cargar assets/audio/effects/Salto.mp3");
 });
 jumpSound.load();
+const soundEffects = {
+  coin: new Audio("assets/audio/effects/coin.mp3"),
+  hurt: new Audio("assets/audio/effects/F-vida.mp3"),
+  gameover: new Audio("assets/audio/effects/Derrota.mp3"),
+  win: new Audio("assets/audio/effects/Victoria.mp3"),
+  kill: new Audio("assets/audio/effects/Kill.mp3"),
+};
+for (const [name, sound] of Object.entries(soundEffects)) {
+  sound.preload = "auto";
+  sound.addEventListener("error", () => {
+    console.error(`No se pudo cargar el efecto de sonido "${name}".`);
+  });
+}
 let menuPage = "main";
 let menuReturnPage = "main";
 const mainMenu = document.getElementById("main-menu");
@@ -192,7 +247,8 @@ let bindingCaptureAction = null;
 let nativeFullscreen = false;
 let audioGains = null;
 let settingsStorageWarningShown = false;
-const settingsStorageKey = "pixel-quest-settings";
+const settingsStorageKey = "pixel-realms-settings";
+const legacySettingsStorageKey = "pixel-quest-settings";
 const settingsVersion = 3;
 const audioOutputScale = 0.5;
 const defaultSettings = {
@@ -230,7 +286,8 @@ function loadSettings() {
     controls: { ...defaultSettings.controls },
   };
   try {
-    const stored = window.localStorage.getItem(settingsStorageKey);
+    const stored = window.localStorage.getItem(settingsStorageKey) ||
+      window.localStorage.getItem(legacySettingsStorageKey);
     if (!stored) return defaults;
     const parsed = JSON.parse(stored);
     if (!parsed || typeof parsed !== "object") return defaults;
@@ -424,7 +481,11 @@ function applyAudioVolumes() {
   const musicVolume = masterVolume * (settings.volumes.music / 100) * audioOutputScale;
   menuMusic.volume = musicVolume;
   levelMusic.volume = musicVolume;
-  jumpSound.volume = masterVolume * (settings.volumes.effects / 100) * audioOutputScale;
+  const effectsVolume = masterVolume * (settings.volumes.effects / 100) * audioOutputScale;
+  jumpSound.volume = effectsVolume;
+  for (const sound of Object.values(soundEffects)) {
+    sound.volume = effectsVolume;
+  }
   if (!audioGains || !audioContext) {
     return;
   }
@@ -497,19 +558,25 @@ function playSound(name) {
         }
       });
     }
-  } else if (name === "gem") {
-    playTone(740, 980, 0.1, 0.025);
-    playTone(980, 1320, 0.12, 0.02, 0.07);
-  } else if (name === "stomp") {
-    playTone(260, 110, 0.12, 0.035, 0, "square");
-  } else if (name === "hurt") {
+    return;
+  }
+
+  const audioEffect = soundEffects[name];
+  if (audioEffect) {
+    audioEffect.currentTime = 0;
+    const playback = audioEffect.play();
+    if (playback) {
+      playback.catch((error) => {
+        if (error.name !== "NotAllowedError") {
+          console.error(`No se pudo reproducir el efecto de sonido "${name}".`, error);
+        }
+      });
+    }
+    return;
+  }
+
+  if (name === "hurt") {
     playTone(190, 75, 0.22, 0.035, 0, "sawtooth");
-  } else if (name === "win") {
-    playTone(523, 523, 0.14, 0.025);
-    playTone(659, 659, 0.14, 0.025, 0.13);
-    playTone(784, 784, 0.2, 0.025, 0.26);
-  } else if (name === "gameover") {
-    playTone(300, 90, 0.4, 0.035, 0, "triangle");
   } else if (name === "secret") {
     playTone(660, 660, 0.1, 0.025);
     playTone(880, 880, 0.16, 0.025, 0.09);
@@ -535,6 +602,17 @@ function resetEnemies() {
     level.enemies.length,
     ...initialEnemies.map((enemy) => ({ ...enemy })),
   );
+}
+
+function updateFallingEnemies(dt) {
+  for (let i = level.enemies.length - 1; i >= 0; i--) {
+    const enemy = level.enemies[i];
+    if (!enemy.dying) continue;
+
+    enemy.fallVelocity = Math.min(enemy.fallVelocity + 520 * dt, 300);
+    enemy.y += enemy.fallVelocity * dt;
+    if (enemy.y > H) level.enemies.splice(i, 1);
+  }
 }
 
 function getActivePlatforms() {
@@ -595,19 +673,18 @@ function handleSecretCode(key) {
 }
 
 function collectItems() {
-  const items = secretRoomActive ? secretRoom.bills : level.gems;
+  const items = secretRoomActive ? secretRoom.bills : level.coins;
   for (const item of items) {
-    const box = secretRoomActive ? billBox(item) : gemBox(item);
+    const box = secretRoomActive ? billBox(item) : coinBox(item);
     if (!item.collected && rectsOverlap(player, box)) {
       item.collected = true;
       if (secretRoomActive) {
         player.secretBills++;
         player.score += scoreValues.bill;
       } else {
-        player.gems++;
-        player.score += scoreValues.gem;
+        player.score += scoreValues.coin;
+        playSound("coin");
       }
-      playSound("gem");
     }
   }
 }
@@ -616,8 +693,8 @@ function billBox(bill) {
   return { x: bill.x - 5, y: bill.y - 4, w: 10, h: 8 };
 }
 
-function gemBox(gem) {
-  return { x: gem.x - 3, y: gem.y - 5, w: 6, h: 10 };
+function coinBox(coin) {
+  return { x: coin.x - 4, y: coin.y - 5, w: 8, h: 10 };
 }
 
 function loseLife() {
@@ -630,12 +707,11 @@ function loseLife() {
   secretReturn = null;
   resetPlayer();
   resetEnemies();
-  for (const gem of level.gems) gem.collected = false;
+  for (const coin of level.coins) coin.collected = false;
   if (!secretRoomCompleted) {
     for (const bill of secretRoom.bills) bill.collected = false;
     player.secretBills = 0;
   }
-  player.gems = 0;
   cameraX = 0;
   if (player.lives <= 0) {
     state = "gameover";
@@ -647,6 +723,7 @@ function loseLife() {
 
 function update(dt) {
   if (state === "paused") return;
+  updateFallingEnemies(dt);
   if (state === "title") {
     if (menuPage === "main" && (keys.jump || keys.enter)) startGame();
     return;
@@ -658,6 +735,13 @@ function update(dt) {
   if (state === "won") {
     winTimer -= dt;
     if (winTimer <= 0 && (keys.jump || keys.enter)) startGame();
+    return;
+  }
+
+  levelTimeRemaining = Math.max(0, levelTimeRemaining - dt);
+  if (levelTimeRemaining === 0) {
+    loseLife();
+    if (state !== "gameover") levelTimeRemaining = LEVEL_TIME_LIMIT_SECONDS;
     return;
   }
 
@@ -710,6 +794,7 @@ function update(dt) {
   }
   player.grounded = false;
   const previousY = player.y;
+  const wasFalling = player.vy > 0;
   player.y += player.vy * dt;
   resolveCollisions("y");
 
@@ -717,6 +802,7 @@ function update(dt) {
 
   for (let i = 0; !secretRoomActive && i < level.enemies.length; i++) {
     const enemy = level.enemies[i];
+    if (enemy.dying) continue;
     enemy.x += enemy.dir * enemy.speed * dt;
     if (enemy.x <= enemy.min) {
       enemy.x = enemy.min;
@@ -727,7 +813,7 @@ function update(dt) {
     }
 
     const enemyBox = { x: enemy.x, y: enemy.y, w: 12, h: 12 };
-    const landedOnEnemy = player.vy > 0 &&
+    const landedOnEnemy = wasFalling &&
       previousY + player.h <= enemy.y &&
       player.y + player.h >= enemy.y &&
       player.x < enemy.x + enemyBox.w &&
@@ -739,9 +825,9 @@ function update(dt) {
       player.grounded = false;
       player.jumpHoldTime = JUMP_HOLD_DURATION;
       player.score += scoreValues.enemy;
-      playSound("stomp");
-      level.enemies.splice(i, 1);
-      i--;
+      playSound("kill");
+      enemy.dying = true;
+      enemy.fallVelocity = 0;
     } else if (player.invulnerable <= 0 && rectsOverlap(player, enemyBox)) {
       loseLife();
       break;
@@ -755,9 +841,6 @@ function update(dt) {
   if (secretRoomActive && rectsOverlap(player, secretRoom.exit)) {
     exitSecretRoom();
   } else if (!secretRoomActive && rectsOverlap(player, level.goal)) {
-    if (player.gems === level.gems.length) {
-      player.score += scoreValues.allGemsBonus;
-    }
     state = "won";
     winTimer = 0.8;
     playSound("win");
@@ -793,16 +876,16 @@ function resolveCollisions(axis) {
 }
 
 function startGame() {
-  for (const gem of level.gems) gem.collected = false;
+  for (const coin of level.coins) coin.collected = false;
   for (const bill of secretRoom.bills) bill.collected = false;
   resetEnemies();
-  player.gems = 0;
   player.secretBills = 0;
   player.bankedBills = 0;
   player.score = 0;
   player.deaths = 0;
   player.lives = 3;
   elapsed = 0;
+  levelTimeRemaining = LEVEL_TIME_LIMIT_SECONDS;
   secretRoomActive = false;
   secretRoomCompleted = false;
   secretCodeBuffer = "";
@@ -871,27 +954,86 @@ function drawSky() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = "#f7efb0";
+  ctx.fillStyle = "#f5dd9a";
   ctx.fillRect(246 - cameraX * 0.05, 24, 18, 18);
   ctx.fillRect(252 - cameraX * 0.05, 21, 6, 24);
   ctx.fillRect(243 - cameraX * 0.05, 30, 24, 6);
 
-  ctx.fillStyle = "#eef5d5";
+  ctx.fillStyle = "#f2dfc0";
   drawCloud(cloudScreenX(44, 2.5), 34);
   drawCloud(cloudScreenX(145, 3.2), 22);
   drawCloud(cloudScreenX(286, 1.8), 46);
 
-  ctx.fillStyle = "#82b99a";
-  ctx.beginPath();
-  ctx.moveTo(0, 130);
-  for (let x = -20; x <= W + 40; x += 40) {
-    const px = x - (cameraX * 0.2) % 40;
-    ctx.lineTo(px, 118 - ((x / 40) % 2) * 8);
-    ctx.lineTo(px + 40, 130);
+  drawCityBackground();
+}
+
+function drawCityBackground() {
+  drawCityLayer(
+    0.1,
+    137,
+    [15, 24, 18, 29, 21, 17, 26, 13],
+    "#bd936b",
+    "#dcc39a",
+  );
+  drawCityLayer(
+    0.22,
+    151,
+    [24, 35, 28, 41, 20, 32, 45, 26, 37],
+    "#8d6c51",
+    "#b79470",
+  );
+  drawDomeSilhouette(520 - cameraX * 0.33, 150);
+}
+
+function drawCityLayer(parallax, baseY, buildingHeights, color, windowColor) {
+  const spacing = 42;
+  const offset = cameraX * parallax;
+  const firstBuilding = Math.floor(offset / spacing) - 1;
+  const visibleBuildings = Math.ceil(W / spacing) + 2;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, baseY, W, H - baseY);
+
+  for (let i = firstBuilding; i <= firstBuilding + visibleBuildings; i++) {
+    const variant = (i % buildingHeights.length + buildingHeights.length) % buildingHeights.length;
+    const x = Math.floor(i * spacing - offset);
+    const width = 32 + variant % 7;
+    const top = baseY - buildingHeights[variant];
+    ctx.fillStyle = color;
+    ctx.fillRect(x, top, width, H - top);
+    ctx.fillRect(x + 5, top - 3, width - 10, 3);
+    if (variant % 3 === 1) {
+      ctx.fillRect(x + Math.floor(width / 2) - 3, top - 7, 6, 4);
+    }
+
+    ctx.fillStyle = windowColor;
+    for (let windowY = top + 7; windowY < baseY - 5; windowY += 10) {
+      for (let windowX = x + 7; windowX < x + width - 4; windowX += 10) {
+        ctx.fillRect(windowX, windowY, 2, 3);
+      }
+    }
   }
-  ctx.lineTo(W, H);
-  ctx.lineTo(0, H);
-  ctx.fill();
+}
+
+function drawDomeSilhouette(worldX, baseY) {
+  const x = Math.round(worldX);
+  ctx.fillStyle = "#76513d";
+  ctx.fillRect(x + 67, baseY - 103, 2, 11);
+  ctx.fillRect(x + 65, baseY - 107, 6, 4);
+  ctx.fillRect(x + 66, baseY - 111, 4, 4);
+  ctx.fillRect(x + 62, baseY - 92, 12, 4);
+  ctx.fillRect(x + 56, baseY - 88, 24, 4);
+  ctx.fillRect(x + 48, baseY - 84, 40, 5);
+  ctx.fillRect(x + 40, baseY - 79, 56, 5);
+  ctx.fillRect(x + 32, baseY - 74, 72, 6);
+  ctx.fillRect(x + 24, baseY - 68, 88, 6);
+  ctx.fillRect(x + 18, baseY - 62, 100, 7);
+  ctx.fillRect(x + 14, baseY - 55, 108, 8);
+  ctx.fillRect(x + 12, baseY - 47, 112, 8);
+  ctx.fillRect(x + 12, baseY - 39, 112, 6);
+  ctx.fillRect(x + 24, baseY - 34, 88, 3);
+  ctx.fillRect(x + 27, baseY - 31, 82, 14);
+  ctx.fillRect(x + 18, baseY - 18, 100, 5);
+  ctx.fillRect(x + 8, baseY - 13, 120, H - baseY + 13);
 }
 
 function cloudScreenX(base, speed) {
@@ -946,22 +1088,67 @@ function drawFlowers() {
   }
 }
 
-function drawGem(gem) {
-  if (gem.collected) return;
-  const x = Math.round(gem.x - cameraX);
-  const y = Math.round(gem.y + Math.sin(elapsed * 5 + gem.x) * 2);
-  drawGemShape(x, y);
+function drawBush(bush) {
+  const x = Math.round(bush.x - cameraX);
+  const y = bush.y;
+  ctx.fillStyle = "#28543d";
+  ctx.fillRect(x, y - 4, 12, 4);
+
+  if (bush.variant === 0) {
+    ctx.fillRect(x + 2, y - 7, 8, 4);
+    ctx.fillStyle = "#4b8b51";
+    ctx.fillRect(x + 1, y - 4, 9, 2);
+    ctx.fillRect(x + 4, y - 6, 4, 2);
+    ctx.fillStyle = "#86ba57";
+    ctx.fillRect(x + 2, y - 5, 2, 1);
+    ctx.fillRect(x + 7, y - 6, 2, 1);
+  } else {
+    ctx.fillRect(x + 2, y - 8, 8, 5);
+    ctx.fillRect(x + 4, y - 10, 4, 3);
+    ctx.fillStyle = "#4b8b51";
+    ctx.fillRect(x + 1, y - 4, 10, 2);
+    ctx.fillRect(x + 3, y - 7, 6, 3);
+    ctx.fillStyle = "#86ba57";
+    ctx.fillRect(x + 3, y - 7, 2, 2);
+    ctx.fillRect(x + 6, y - 9, 2, 2);
+  }
 }
 
-function drawGemShape(x, y) {
-  ctx.fillStyle = "#fff7b2";
-  ctx.fillRect(x - 2, y - 4, 4, 2);
-  ctx.fillStyle = "#63d9d0";
-  ctx.fillRect(x - 4, y - 2, 8, 5);
-  ctx.fillStyle = "#37a7ad";
-  ctx.fillRect(x - 2, y + 3, 4, 3);
-  ctx.fillStyle = "#dfffe8";
-  ctx.fillRect(x - 2, y - 1, 2, 2);
+function drawCoin(coin) {
+  if (coin.collected) return;
+  const x = Math.round(coin.x - cameraX);
+  const y = Math.round(coin.y + Math.sin(elapsed * 5 + coin.x) * 2);
+  drawCoinShape(x, y);
+}
+
+function drawCoinShape(x, y) {
+  if (coinTexture.complete && coinTexture.naturalWidth > 0) {
+    ctx.drawImage(coinTexture, x - 5, y - 6, 10, 12);
+  } else {
+    ctx.fillStyle = "#8c4f1b";
+    ctx.fillRect(x - 2, y - 6, 4, 1);
+    ctx.fillRect(x - 4, y - 5, 8, 2);
+    ctx.fillRect(x - 5, y - 3, 10, 6);
+    ctx.fillRect(x - 4, y + 3, 8, 2);
+    ctx.fillRect(x - 2, y + 5, 4, 1);
+    ctx.fillStyle = "#d98923";
+    ctx.fillRect(x - 3, y - 4, 6, 8);
+    ctx.fillRect(x - 4, y - 2, 8, 4);
+    ctx.fillStyle = "#ffdc65";
+    ctx.fillRect(x - 2, y - 4, 2, 2);
+    ctx.fillRect(x - 3, y - 1, 1, 3);
+    ctx.fillStyle = "#a65c1b";
+    ctx.fillRect(x, y - 2, 2, 1);
+    ctx.fillRect(x - 1, y - 1, 1, 3);
+    ctx.fillRect(x, y + 2, 2, 1);
+  }
+
+  if (coinNumber.complete && coinNumber.naturalWidth > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(coinNumber, x - 3, y - 3, 6, 6);
+    ctx.restore();
+  }
 }
 
 function drawBillStack(bill) {
@@ -980,18 +1167,32 @@ function drawBillStack(bill) {
 
 function drawEnemy(enemy) {
   const x = Math.round(enemy.x - cameraX);
-  const y = enemy.y;
-  ctx.fillStyle = "#3a2b42";
-  ctx.fillRect(x + 1, y + 3, 10, 9);
-  ctx.fillStyle = "#9b4a69";
-  ctx.fillRect(x + 3, y, 6, 10);
-  ctx.fillStyle = "#f1eccd";
-  ctx.fillRect(x + (enemy.dir > 0 ? 7 : 3), y + 2, 3, 3);
-  ctx.fillStyle = "#20233a";
-  ctx.fillRect(x + (enemy.dir > 0 ? 8 : 3), y + 3, 1, 2);
-  ctx.fillStyle = "#20233a";
-  ctx.fillRect(x + 2, y + 12, 3, 2);
-  ctx.fillRect(x + 8, y + 12, 3, 2);
+  const y = enemy.y - 2;
+  ctx.save();
+  if (enemy.dying) {
+    ctx.translate(x + 6, y + 7);
+    ctx.rotate(Math.PI);
+    ctx.translate(-x - 6, -y - 7);
+  } else if (enemySprite.complete && enemySprite.naturalWidth > 0 && enemy.dir < 0) {
+    ctx.translate(x + 6, y + 7);
+    ctx.scale(-1, 1);
+    ctx.translate(-x - 6, -y - 7);
+  }
+  if (enemySprite.complete && enemySprite.naturalWidth > 0) {
+    ctx.drawImage(enemySprite, x, y, 12, 14);
+  } else {
+    ctx.fillStyle = "#3a2b42";
+    ctx.fillRect(x + 1, y + 3, 10, 9);
+    ctx.fillStyle = "#9b4a69";
+    ctx.fillRect(x + 3, y, 6, 10);
+    ctx.fillStyle = "#f1eccd";
+    ctx.fillRect(x + (enemy.dir > 0 ? 7 : 3), y + 2, 3, 3);
+    ctx.fillStyle = "#20233a";
+    ctx.fillRect(x + (enemy.dir > 0 ? 8 : 3), y + 3, 1, 2);
+    ctx.fillRect(x + 2, y + 12, 3, 2);
+    ctx.fillRect(x + 8, y + 12, 3, 2);
+  }
+  ctx.restore();
 }
 
 function drawSecretCollectionMessage() {
@@ -1053,26 +1254,56 @@ function drawPlayer() {
 function drawGoal(goal = level.goal) {
   const x = Math.round(goal.x - cameraX);
   const y = goal.y;
-  ctx.fillStyle = "#6d4d8f";
-  ctx.fillRect(x, y, 20, 34);
-  ctx.fillStyle = "#9b77bb";
-  ctx.fillRect(x + 3, y + 3, 14, 28);
-  ctx.fillStyle = "#f4d35e";
-  ctx.fillRect(x + 7, y + 14, 6, 10);
-  ctx.fillStyle = "#fff4ad";
-  ctx.fillRect(x + 9, y + 16, 2, 6);
-  ctx.fillStyle = "#3f3158";
+  ctx.fillStyle = "#20233a";
+  ctx.fillRect(x - 4, y + 32, 28, 4);
+  ctx.fillStyle = "#33254d";
+  ctx.fillRect(x + 6, y - 1, 8, 3);
+  ctx.fillRect(x + 3, y + 2, 14, 3);
+  ctx.fillRect(x + 1, y + 5, 18, 3);
+  ctx.fillRect(x - 1, y + 8, 22, 25);
   ctx.fillRect(x - 3, y + 31, 26, 3);
+
+  ctx.fillStyle = "#6d4d8f";
+  ctx.fillRect(x + 5, y + 2, 10, 3);
+  ctx.fillRect(x + 2, y + 5, 16, 3);
+  ctx.fillRect(x, y + 8, 4, 24);
+  ctx.fillRect(x + 16, y + 8, 4, 24);
+  ctx.fillStyle = "#b58ad4";
+  ctx.fillRect(x + 1, y + 10, 1, 19);
+  ctx.fillRect(x + 18, y + 10, 1, 19);
+  ctx.fillStyle = "#9b77bb";
+  ctx.fillRect(x + 4, y + 8, 12, 24);
+
+  ctx.fillStyle = "#211a3d";
+  ctx.fillRect(x + 5, y + 10, 10, 20);
+  ctx.fillStyle = "#49306e";
+  ctx.fillRect(x + 6, y + 11, 8, 18);
+  ctx.fillStyle = "#6d4d8f";
+  ctx.fillRect(x + 8, y + 12, 4, 16);
+  ctx.fillStyle = "#b58ad4";
+  ctx.fillRect(x + 9, y + 13, 2, 14);
+
+  const shimmer = Math.floor(elapsed * 6) % 5;
+  ctx.fillStyle = "#e8c9ff";
+  ctx.fillRect(x + 6, y + 12 + shimmer, 1, 3);
+  ctx.fillRect(x + 13, y + 25 - shimmer, 1, 3);
+  ctx.fillStyle = "#f4d35e";
+  ctx.fillRect(x + 8, y + 2, 4, 1);
+  ctx.fillRect(x + 9, y + 1, 2, 3);
+  ctx.fillRect(x + 9, y + 16, 2, 7);
+  ctx.fillRect(x + 8, y + 18, 4, 2);
+  ctx.fillStyle = "#fff4ad";
+  ctx.fillRect(x + 9, y + 17, 1, 4);
+  ctx.fillStyle = "#3f3158";
+  ctx.fillRect(x + 2, y + 31, 16, 2);
 }
 
 function drawHud() {
-  if (!secretRoomActive) {
-    drawGemShape(10, 12);
-    ctx.fillStyle = "#f1eccd";
-    ctx.font = "8px Arial, Helvetica, sans-serif";
-    ctx.fillText(`x ${player.gems}`, 16, 16);
-  }
-
+  ctx.fillStyle = "#f4d35e";
+  ctx.font = "bold 7px 'Courier New', monospace";
+  ctx.textAlign = "right";
+  ctx.fillText(String(player.score).padStart(7, "0"), 42, 16);
+  ctx.textAlign = "left";
   ctx.fillStyle = "#f1eccd";
   ctx.font = "8px Arial, Helvetica, sans-serif";
   if (secretRoomCompleted) {
@@ -1086,8 +1317,21 @@ function drawHud() {
     }
   }
   ctx.fillText(`x ${player.lives}`, 61, 18);
+  const totalSeconds = Math.ceil(levelTimeRemaining);
+  ctx.textAlign = "right";
+  ctx.fillText(String(totalSeconds), W - 25, 13);
+  ctx.textAlign = "left";
+  const clockX = W - 49;
+  const clockY = 5;
+  ctx.fillStyle = "#f1eccd";
+  ctx.fillRect(clockX + 2, clockY, 4, 1);
+  ctx.fillRect(clockX + 1, clockY + 1, 6, 1);
+  ctx.fillRect(clockX, clockY + 2, 8, 4);
+  ctx.fillRect(clockX + 1, clockY + 6, 6, 1);
+  ctx.fillRect(clockX + 2, clockY + 7, 4, 1);
   ctx.fillStyle = "#20233a";
-  ctx.fillText(`PUNTOS: ${player.score}`, 8, 38);
+  ctx.fillRect(clockX + 3, clockY + 2, 1, 3);
+  ctx.fillRect(clockX + 3, clockY + 4, 3, 1);
 }
 
 function drawOverlay() {
@@ -1098,10 +1342,10 @@ function drawOverlay() {
   ctx.font = "bold 20px Arial, Helvetica, sans-serif";
 
   if (state === "title") {
-    ctx.fillText("PIXEL QUEST", W / 2, 72);
+    ctx.fillText("PIXEL REALMS", W / 2, 72);
     ctx.fillStyle = "#63d9d0";
     ctx.font = "8px Arial, Helvetica, sans-serif";
-    ctx.fillText("RECOGE LAS GEMAS Y LLEGA AL PORTAL", W / 2, 94);
+    ctx.fillText("RECOGE LAS MONEDAS Y LLEGA AL PORTAL", W / 2, 94);
     ctx.fillStyle = "#f1eccd";
     ctx.fillText("W/ESPACIO - SALTAR", W / 2, 112);
     ctx.fillText("MANTÉN PARA SALTAR MÁS ALTO", W / 2, 124);
@@ -1112,12 +1356,7 @@ function drawOverlay() {
     ctx.fillText("¡NIVEL COMPLETADO!", W / 2, 76);
     ctx.fillStyle = "#63d9d0";
     ctx.font = "9px Arial, Helvetica, sans-serif";
-    ctx.fillText(`GEMAS: ${player.gems}/${level.gems.length}`, W / 2, 96);
-    let resultLineY = 110;
-    if (player.gems === level.gems.length) {
-      ctx.fillText(`BONUS GEMAS: +${scoreValues.allGemsBonus}`, W / 2, resultLineY);
-      resultLineY += 12;
-    }
+    const resultLineY = 100;
     ctx.fillText(`MUERTES: ${player.deaths}`, W / 2, resultLineY);
     ctx.fillText(`PUNTOS: ${player.score}`, W / 2, resultLineY + 14);
     if (secretRoomCompleted) {
@@ -1198,7 +1437,8 @@ function draw() {
     ctx.textAlign = "left";
   } else {
     drawFlowers();
-    for (const gem of level.gems) drawGem(gem);
+    for (const bush of bushes) drawBush(bush);
+    for (const coin of level.coins) drawCoin(coin);
     drawGoal();
     for (const enemy of level.enemies) drawEnemy(enemy);
   }

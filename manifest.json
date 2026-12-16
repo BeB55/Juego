@@ -1,6 +1,6 @@
 {
-  "name": "Pixel quest",
-  "short_name": "PQ",
+  "name": "Pixel Realms",
+  "short_name": "PR",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#1e1e1e",
