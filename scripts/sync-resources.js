@@ -5,9 +5,11 @@ const path = require("node:path");
 
 const projectRoot = path.resolve(__dirname, "..");
 const resourcesDirectory = path.join(projectRoot, "resources");
-const resourceFiles = ["index.html", "styles.css", "game.js", "pixi.min.js", "manifest.json", "sw.js", "neutralino.js"];
+const resourceFiles = ["index.html", "styles.css", "pixi.min.js", "manifest.json", "sw.js", "neutralino.js"];
+const resourceDirectories = ["src", "assets", "maps"];
 
 fs.mkdirSync(resourcesDirectory, { recursive: true });
+fs.rmSync(path.join(resourcesDirectory, "game.js"), { force: true });
 
 for (const file of resourceFiles) {
   const source = path.join(projectRoot, file);
@@ -30,8 +32,12 @@ function copyDirectory(source, destination) {
   }
 }
 
-const assetsDirectory = path.join(projectRoot, "assets");
-if (!fs.existsSync(assetsDirectory)) {
-  throw new Error("Missing game assets directory: assets");
+for (const directory of resourceDirectories) {
+  const source = path.join(projectRoot, directory);
+  if (!fs.existsSync(source)) {
+    throw new Error(`Missing game directory: ${directory}`);
+  }
+  const destination = path.join(resourcesDirectory, directory);
+  fs.rmSync(destination, { recursive: true, force: true });
+  copyDirectory(source, destination);
 }
-copyDirectory(assetsDirectory, path.join(resourcesDirectory, "assets"));

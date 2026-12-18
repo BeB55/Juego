@@ -31,12 +31,20 @@
         <button data-key="jump" class="jump-button" aria-label="Saltar">A</button>
       </div>
       <button id="pause-button" class="pause-button" type="button" aria-label="Pausar partida" hidden>Ⅱ</button>
+      <section id="dev-console" class="dev-console" aria-label="Consola de desarrollo" hidden>
+        <div class="dev-console-title">CONSOLA DEV · F2 CIERRA</div>
+        <div id="dev-console-output" class="dev-console-output" role="log" aria-live="polite"></div>
+        <form id="dev-console-form" class="dev-console-form" autocomplete="off">
+          <label for="dev-console-input">&gt;</label>
+          <input id="dev-console-input" type="text" spellcheck="false" autocomplete="off" />
+        </form>
+      </section>
       <section id="main-menu" class="main-menu" aria-label="Menu del juego" hidden>
         <button class="menu-about" data-menu-action="about">CREDITOS</button>
         <div class="menu-panel">
           <section class="menu-page" data-menu-page="main">
             <h1>PIXEL REALMS</h1>
-            <p class="menu-tagline">Una aventura totalmente cursed</p>
+            <p class="menu-tagline">Una aventura totalmente cursed y censurable</p>
             <button class="menu-button primary" data-menu-action="start">EMPEZAR</button>
             <button class="menu-button" data-menu-action="settings">AJUSTES</button>
             <button class="menu-button" data-menu-action="exit">SALIR</button>
@@ -99,7 +107,7 @@
           <section class="menu-page" data-menu-page="about" hidden>
             <h2>CREDITOS</h2>
             <p>Muchas gracias a todos los que han contribuido al desarrollo de este juego.</p>
-            <p>Programador [TheBeBx] <br /> Diseñador [TheBeBx] <br /> Músico [Sorrenpingo] </p>
+            <p>Productor [TheBeBx] <br /> Co-Productor [Sorrenpingo] <br /> Programador [TheBeBx] <br /> Diseñador [TheBeBx] <br /> Músico [Sorrenpingo] </p>
             <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
           </section>
           <section class="menu-page" data-menu-page="exit" hidden>
@@ -112,6 +120,13 @@
     </main>
     <script src="neutralino.js"></script>
     <script src="pixi.min.js"></script>
-    <script src="game.js"></script>
+    <script src="src/core.js"></script>
+    <script src="src/assets.js"></script>
+    <script src="src/levels.js"></script>
+    <script src="src/settings-audio.js"></script>
+    <script src="src/dev-console.js"></script>
+    <script src="src/gameplay.js"></script>
+    <script src="src/render.js"></script>
+    <script src="src/main.js"></script>
   </body>
 </html>

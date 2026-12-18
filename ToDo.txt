@@ -1,3 +1,6 @@
-Corto plazo:
-modificar el primer nivel (vidas secretas, etc.)
-Segundo nivel (enemigos, tema, etc.)
+cosas que hacer:
+- modelos para los enemigos
+- musica para el nivel, sonidos que faltan
+- mejorar el nivel secreto
+- agregar secretos en el mapa
+- ampliar y dificultar el mapa

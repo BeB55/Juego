@@ -13,15 +13,15 @@ Cada nivel tiene un limite de 300 segundos. Si se agota, pierdes una vida y el t
 
 ## 🎨 Textura de plataformas
 
-La textura esta en `assets/platform-texture.png` y se repite para cubrir las plataformas. Puedes reemplazarla con un PNG exportado desde Luna Paint. Conserva una franja de cesped de 4 pixeles en la parte superior para que las plataformas pequenas se vean bien.
+La textura esta en `assets/textures/platform-texture.png` y se repite para cubrir las plataformas. Puedes reemplazarla con un PNG exportado desde Luna Paint. Conserva una franja de cesped de 4 pixeles en la parte superior para que las plataformas pequenas se vean bien.
 
-El sprite del jugador se carga desde `assets/Martincito.png` y debe conservar el tamano de 12 x 16 pixeles con fondo transparente.
+El sprite del jugador se carga desde `assets/sprites/players/Martincito.png` y debe conservar el tamano de 12 x 16 pixeles con fondo transparente.
 
-Los enemigos del primer nivel usan `assets/JUDIO.png`, un sprite de 12 x 14 pixeles.
+Los enemigos del primer nivel usan `assets/sprites/enemies/JUDIO.png`, un sprite de 12 x 14 pixeles.
 
-Las monedas usan la textura `assets/Moneda.png` con el numero de `assets/uno.png` superpuesto en el centro.
+Las monedas usan la textura `assets/textures/Moneda.png`.
 
-Al entrar en la zona secreta se usa `assets/Martincito ssj1.png` y se superpone el simbolo transparente de `assets/shalom-overlay.png` en el pecho. `assets/shalom.png` se conserva como original.
+Al entrar en la zona secreta se usa `assets/sprites/players/Martincito ssj1.png` y se superpone el simbolo transparente de `assets/sprites/players/shalom-overlay.png` en el pecho.
 
 ## 🎵 Audio propio
 

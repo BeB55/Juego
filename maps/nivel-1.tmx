@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="112" height="9" tilewidth="16" tileheight="20" infinite="0" backgroundcolor="#c77b50" nextlayerid="9" nextobjectid="73">
+ <tileset firstgid="1" name="platform-texture" tilewidth="16" tileheight="20" tilecount="1" columns="1">
+  <image source="../assets/textures/platform-texture.png" width="16" height="20"/>
+ </tileset>
+ <objectgroup id="1" name="Plataformas">
+  <object id="1" name="Plataforma 1" x="0" y="160" width="180" height="20"/>
+  <object id="2" name="Plataforma 2" x="205" y="160" width="180" height="20"/>
+  <object id="3" name="Plataforma 3" x="420" y="160" width="180" height="20"/>
+  <object id="4" name="Plataforma 4" x="635" y="142" width="70" height="20"/>
+  <object id="5" name="Plataforma 5" x="735" y="124" width="65" height="20"/>
+  <object id="6" name="Plataforma 6" x="830" y="142" width="70" height="20"/>
+  <object id="7" name="Plataforma 7" x="930" y="160" width="85" height="20"/>
+  <object id="8" name="Plataforma 8" x="1035" y="140" width="70" height="20"/>
+  <object id="9" name="Plataforma 9" x="1130" y="160" width="75" height="20"/>
+  <object id="10" name="Plataforma 10" x="1255" y="142" width="30" height="8"/>
+  <object id="11" name="Plataforma 11" x="1338" y="128" width="30" height="8"/>
+  <object id="12" name="Plataforma 12" x="1425" y="136" width="30" height="8"/>
+  <object id="13" name="Plataforma 13" x="1513" y="118" width="30" height="8"/>
+  <object id="14" name="Plataforma 14" x="1602" y="132" width="30" height="8"/>
+  <object id="15" name="Plataforma 15" x="1696.67" y="160" width="94.6667" height="20"/>
+  <object id="62" x="73.3333" y="112" width="97.6667" height="14"/>
+ </objectgroup>
+ <objectgroup id="2" name="Monedas">
+  <object id="16" name="Moneda" x="104.667" y="100.667">
+   <point/>
+  </object>
+  <object id="17" name="Moneda" x="145" y="101.333">
+   <point/>
+  </object>
+  <object id="18" name="Moneda" x="233.667" y="152">
+   <point/>
+  </object>
+  <object id="19" name="Moneda" x="353" y="152">
+   <point/>
+  </object>
+  <object id="20" name="Moneda" x="479" y="104">
+   <point/>
+  </object>
+  <object id="21" name="Moneda" x="544.333" y="103.667">
+   <point/>
+  </object>
+  <object id="22" name="Moneda" x="660" y="112">
+   <point/>
+  </object>
+  <object id="23" name="Moneda" x="763" y="94">
+   <point/>
+  </object>
+  <object id="24" name="Moneda" x="863" y="112">
+   <point/>
+  </object>
+  <object id="25" name="Moneda" x="960" y="130">
+   <point/>
+  </object>
+  <object id="26" name="Moneda" x="1065" y="110">
+   <point/>
+  </object>
+  <object id="27" name="Moneda" x="1165" y="124">
+   <point/>
+  </object>
+  <object id="28" name="Moneda" x="1268" y="119">
+   <point/>
+  </object>
+  <object id="29" name="Moneda" x="1352" y="104.667">
+   <point/>
+  </object>
+  <object id="30" name="Moneda" x="1439" y="98" visible="0">
+   <point/>
+  </object>
+  <object id="31" name="Moneda" x="1526" y="97">
+   <point/>
+  </object>
+  <object id="32" name="Moneda" x="1615" y="103">
+   <point/>
+  </object>
+  <object id="33" name="Moneda" x="1700" y="152">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="8" name="Bloques">
+  <object id="70" name="Bloque Invisible" x="55.6667" y="60.6667" width="12" height="12">
+   <properties>
+    <property name="contenido" value="Vida"/>
+   </properties>
+  </object>
+  <object id="71" name="Bloque" x="473.333" y="116.333" width="12" height="12"/>
+  <object id="72" name="Bloque" x="538" y="116.333" width="12" height="12"/>
+ </objectgroup>
+ <objectgroup id="3" name="Enemigos">
+  <object id="34" name="Enemigo" x="280" y="148" width="12" height="14">
+   <properties>
+    <property name="direction" type="int" value="1"/>
+    <property name="maxX" type="int" value="370"/>
+    <property name="minX" type="int" value="230"/>
+    <property name="speed" type="int" value="14"/>
+   </properties>
+  </object>
+  <object id="35" name="Enemigo" x="660" y="130" width="12" height="14">
+   <properties>
+    <property name="direction" type="int" value="-1"/>
+    <property name="maxX" type="int" value="685"/>
+    <property name="minX" type="int" value="640"/>
+    <property name="speed" type="int" value="14"/>
+   </properties>
+  </object>
+  <object id="36" name="Enemigo" x="965" y="148" width="12" height="14">
+   <properties>
+    <property name="direction" type="int" value="1"/>
+    <property name="maxX" type="int" value="995"/>
+    <property name="minX" type="int" value="940"/>
+    <property name="speed" type="int" value="16"/>
+   </properties>
+  </object>
+  <object id="37" name="Enemigo" x="1521" y="106" width="12" height="14">
+   <properties>
+    <property name="direction" type="int" value="1"/>
+    <property name="maxX" type="int" value="1530"/>
+    <property name="minX" type="int" value="1513"/>
+    <property name="speed" type="int" value="10"/>
+   </properties>
+  </object>
+  <object id="38" name="Enemigo" x="1725" y="148" width="12" height="14">
+   <properties>
+    <property name="direction" type="int" value="-1"/>
+    <property name="maxX" type="int" value="1760"/>
+    <property name="minX" type="int" value="1705"/>
+    <property name="speed" type="int" value="20"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="Arbustos">
+  <object id="39" name="Arbusto variante 1" x="112" y="160">
+   <properties>
+    <property name="variant" type="int" value="0"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="40" name="Arbusto variante 2" x="307" y="160">
+   <properties>
+    <property name="variant" type="int" value="1"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="41" name="Arbusto variante 3" x="523" y="160">
+   <properties>
+    <property name="variant" type="int" value="2"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="42" name="Arbusto variante 1" x="682" y="142">
+   <properties>
+    <property name="variant" type="int" value="0"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="43" name="Arbusto variante 2" x="778" y="124">
+   <properties>
+    <property name="variant" type="int" value="1"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="44" name="Arbusto variante 3" x="875" y="142">
+   <properties>
+    <property name="variant" type="int" value="2"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="45" name="Arbusto variante 1" x="988" y="160">
+   <properties>
+    <property name="variant" type="int" value="0"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="46" name="Arbusto variante 2" x="1080" y="140">
+   <properties>
+    <property name="variant" type="int" value="1"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="47" name="Arbusto variante 1" x="1178" y="160">
+   <properties>
+    <property name="variant" type="int" value="0"/>
+   </properties>
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="Inicio y meta">
+  <object id="48" name="Inicio del jugador" x="18" y="128">
+   <point/>
+  </object>
+  <object id="49" name="Meta" x="1759.33" y="126" width="20" height="34"/>
+ </objectgroup>
+ <objectgroup id="6" name="Zona secreta" visible="0">
+  <object id="50" name="Suelo secreto" x="900" y="160" width="320" height="20"/>
+  <object id="51" name="Plataforma secreta 1" x="944" y="128" width="44" height="8"/>
+  <object id="52" name="Plataforma secreta 2" x="1032" y="108" width="44" height="8"/>
+  <object id="53" name="Plataforma secreta 3" x="1120" y="128" width="44" height="8"/>
+  <object id="54" name="Billete secreto" x="966" y="113">
+   <point/>
+  </object>
+  <object id="55" name="Billete secreto" x="1054" y="93">
+   <point/>
+  </object>
+  <object id="56" name="Salida secreta" x="1190" y="126" width="20" height="34"/>
+ </objectgroup>
+</map>

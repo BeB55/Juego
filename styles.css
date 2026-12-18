@@ -258,6 +258,67 @@ canvas {
   background: #7a79a8aa;
 }
 
+.dev-console {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 10px;
+  border: 2px solid #63d9d0;
+  color: #d7f6e8;
+  background: #101629ed;
+  box-shadow: 0 5px 0 #080a12;
+  font: 11px "Courier New", monospace;
+  text-align: left;
+}
+
+.dev-console[hidden] {
+  display: none;
+}
+
+.dev-console-title {
+  margin-bottom: 7px;
+  color: #f4d35e;
+  font-weight: 700;
+}
+
+.dev-console-output {
+  min-height: 36px;
+  max-height: 180px;
+  overflow: auto;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.dev-console-form {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid #526478;
+}
+
+.dev-console-form label {
+  color: #63d9d0;
+  font-weight: 700;
+}
+
+.dev-console-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 3px 0;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
 @media (hover: none), (pointer: coarse) {
   .touch-controls {
     display: flex;
