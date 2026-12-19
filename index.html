@@ -40,80 +40,125 @@
         </form>
       </section>
       <section id="main-menu" class="main-menu" aria-label="Menu del juego" hidden>
-        <button class="menu-about" data-menu-action="about">CREDITOS</button>
+        <button id="about-button" class="menu-about" type="button" data-menu-action="about">CRÉDITOS</button>
         <div class="menu-panel">
           <section class="menu-page" data-menu-page="main">
-            <h1>PIXEL REALMS</h1>
+            <div class="title-badge">EDICIÓN BETA · v4.1.0</div>
+            <h1 class="game-title">PIXEL REALMS</h1>
             <p class="menu-tagline">Una aventura totalmente cursed y censurable</p>
-            <button class="menu-button primary" data-menu-action="start">EMPEZAR</button>
-            <button class="menu-button" data-menu-action="settings">AJUSTES</button>
-            <button class="menu-button" data-menu-action="exit">SALIR</button>
+            <div class="menu-actions">
+              <button class="menu-button primary" type="button" data-menu-action="start">EMPEZAR</button>
+              <button class="menu-button" type="button" data-menu-action="settings">AJUSTES</button>
+              <button class="menu-button danger" type="button" data-menu-action="exit">SALIR</button>
+            </div>
+            <p class="menu-footer-hint">↑/↓ navegar · Enter/Espacio elegir</p>
           </section>
+
           <section class="menu-page" data-menu-page="players" hidden>
-            <h2>JUGADORES</h2>
-            <p>Selecciona cuántas personas jugarán.</p>
-            <button class="menu-button primary" data-menu-action="start-one-player">1 JUGADOR</button>
-            <button class="menu-button" data-menu-action="start-two-player">2 JUGADORES</button>
-            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+            <h2>MODO DE JUEGO</h2>
+            <p class="menu-subtitle">Elige cuántas personas jugarán.</p>
+            <div class="player-options">
+              <button class="menu-button primary player-card" type="button" data-menu-action="start-one-player">
+                <span class="player-card-sprites">
+                  <img src="assets/sprites/players/Martincito.png" alt="" width="24" height="32" />
+                </span>
+                <span class="player-card-info">
+                  <strong>1 JUGADOR</strong>
+                  <small>Martincito</small>
+                </span>
+              </button>
+              <button class="menu-button player-card" type="button" data-menu-action="start-two-player">
+                <span class="player-card-sprites">
+                  <img src="assets/sprites/players/Martincito.png" alt="" width="24" height="32" />
+                  <img src="assets/sprites/players/Oticnitram.png" alt="" width="24" height="32" />
+                </span>
+                <span class="player-card-info">
+                  <strong>2 JUGADORES</strong>
+                  <small>Martincito y Oticnitram</small>
+                </span>
+              </button>
+            </div>
+            <button class="menu-button secondary" type="button" data-menu-action="back">VOLVER</button>
           </section>
-          <section class="menu-page" data-menu-page="settings" hidden>
+
+          <section class="menu-page menu-page-wide" data-menu-page="settings" hidden>
             <h2>AJUSTES</h2>
-            <h3>VOLUMEN</h3>
-            <label class="volume-control">
-              <span>General</span>
-              <input id="volume-master" type="range" min="0" max="100" step="1" />
-              <output id="volume-master-value" for="volume-master"></output>
-            </label>
-            <label class="volume-control">
-              <span>Efectos</span>
-              <input id="volume-effects" type="range" min="0" max="100" step="1" />
-              <output id="volume-effects-value" for="volume-effects"></output>
-            </label>
-            <label class="volume-control">
-              <span>Música</span>
-              <input id="volume-music" type="range" min="0" max="100" step="1" />
-              <output id="volume-music-value" for="volume-music"></output>
-            </label>
-            <h3>PANTALLA</h3>
-            <button id="fullscreen-toggle" class="menu-button" type="button" aria-pressed="false">
-              PANTALLA COMPLETA
-            </button>
-            <p id="fullscreen-hint" class="settings-note" aria-live="polite"></p>
-            <h3>CONTROLES</h3>
-            <div class="binding-row">
-              <span>Mover izquierda</span>
-              <button class="binding-button" data-bind-action="left" type="button"></button>
+            <div class="settings-grid">
+              <div class="settings-group">
+                <h3>AUDIO</h3>
+                <label class="volume-control">
+                  <span>General</span>
+                  <input id="volume-master" type="range" min="0" max="100" step="1" />
+                  <output id="volume-master-value" for="volume-master"></output>
+                </label>
+                <label class="volume-control">
+                  <span>Efectos</span>
+                  <input id="volume-effects" type="range" min="0" max="100" step="1" />
+                  <output id="volume-effects-value" for="volume-effects"></output>
+                </label>
+                <label class="volume-control">
+                  <span>Música</span>
+                  <input id="volume-music" type="range" min="0" max="100" step="1" />
+                  <output id="volume-music-value" for="volume-music"></output>
+                </label>
+
+                <h3>PANTALLA</h3>
+                <button id="fullscreen-toggle" class="menu-button compact" type="button" aria-pressed="false">
+                  PANTALLA COMPLETA
+                </button>
+                <p id="fullscreen-hint" class="settings-note" aria-live="polite"></p>
+              </div>
+
+              <div class="settings-group">
+                <h3>CONTROLES</h3>
+                <div class="binding-row">
+                  <span>Izquierda</span>
+                  <button class="binding-button" data-bind-action="left" type="button"></button>
+                </div>
+                <div class="binding-row">
+                  <span>Derecha</span>
+                  <button class="binding-button" data-bind-action="right" type="button"></button>
+                </div>
+                <div class="binding-row">
+                  <span>Saltar</span>
+                  <button class="binding-button" data-bind-action="jump" type="button"></button>
+                </div>
+                <p id="controls-hint" class="settings-note" aria-live="polite">
+                </p>
+              </div>
             </div>
-            <div class="binding-row">
-              <span>Mover derecha</span>
-              <button class="binding-button" data-bind-action="right" type="button"></button>
-            </div>
-            <div class="binding-row">
-              <span>Saltar</span>
-              <button class="binding-button" data-bind-action="jump" type="button"></button>
-            </div>
-            <p id="controls-hint" class="settings-note" aria-live="polite">
-              También puedes usar las flechas, W y espacio. Escape pausa o reanuda.
-            </p>
-            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+            <button class="menu-button secondary" type="button" data-menu-action="back">VOLVER</button>
           </section>
+
           <section class="menu-page" data-menu-page="pause" hidden>
-            <h2>JUEGO EN PAUSA</h2>
-            <button class="menu-button primary" data-menu-action="resume">CONTINUAR</button>
-            <button class="menu-button" data-menu-action="settings">AJUSTES</button>
-            <button class="menu-button" data-menu-action="main-menu">MENÚ PRINCIPAL</button>
-            <p class="settings-note">Pulsa Escape para continuar.</p>
+            <h2>PAUSA</h2>
+            <div id="pause-summary" class="pause-summary">NIVEL 1 · 3 VIDAS · 0000000 PTS</div>
+            <div class="menu-actions">
+              <button class="menu-button primary" type="button" data-menu-action="resume">CONTINUAR</button>
+              <button class="menu-button" type="button" data-menu-action="restart">REINICIAR NIVEL</button>
+              <button class="menu-button" type="button" data-menu-action="settings">AJUSTES</button>
+              <button class="menu-button danger" type="button" data-menu-action="main-menu">MENÚ PRINCIPAL</button>
+            </div>
+            <p class="menu-footer-hint">Pulsa Escape para continuar.</p>
           </section>
+
           <section class="menu-page" data-menu-page="about" hidden>
-            <h2>CREDITOS</h2>
-            <p>Muchas gracias a todos los que han contribuido al desarrollo de este juego.</p>
-            <p>Productor [TheBeBx] <br /> Co-Productor [Sorrenpingo] <br /> Programador [TheBeBx] <br /> Diseñador [TheBeBx] <br /> Músico [Sorrenpingo] </p>
-            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+            <h2>CRÉDITOS</h2>
+            <p class="menu-subtitle">Gracias a todos los que contribuyeron al desarrollo de Pixel Realms.</p>
+            <div class="credits-list">
+              <div class="credit-row"><span>Productor</span><strong>TheBeBx</strong></div>
+              <div class="credit-row"><span>Co-Productor</span><strong>Sorrenpingo</strong></div>
+              <div class="credit-row"><span>Programador</span><strong>TheBeBx</strong></div>
+              <div class="credit-row"><span>Diseñador</span><strong>TheBeBx</strong></div>
+              <div class="credit-row"><span>Músico</span><strong>Sorrenpingo</strong></div>
+            </div>
+            <button class="menu-button secondary" type="button" data-menu-action="back">VOLVER</button>
           </section>
+
           <section class="menu-page" data-menu-page="exit" hidden>
             <h2>SALIR</h2>
-            <p>El navegador no permite cerrar esta ventana desde el juego. Puedes cerrarla manualmente.</p>
-            <button class="menu-button secondary" data-menu-action="back">VOLVER</button>
+            <p class="menu-subtitle">El navegador no permite cerrar esta ventana desde el juego. Puedes cerrarla manualmente.</p>
+            <button class="menu-button secondary" type="button" data-menu-action="back">VOLVER</button>
           </section>
         </div>
       </section>

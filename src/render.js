@@ -1128,6 +1128,8 @@ function drawOutlinedText(text, x, y) {
 function drawMenuBackground() {
   drawSky();
   for (const platform of menuPlatforms) drawPlatform(platform);
+  drawBush({ x: 46, y: 160, variant: 0 });
+  drawBush({ x: 266, y: 160, variant: 2 });
   for (const flower of menuFlowers) {
     const x = flower.x;
     const y = flower.y;
@@ -1145,13 +1147,15 @@ function drawMenuBackground() {
     ctx.fillStyle = "#f4d35e";
     ctx.fillRect(x, y - 7, 1, 1);
   }
-  ctx.fillStyle = "#63d9d0";
-  ctx.fillRect(65, 103, 4, 7);
-  ctx.fillRect(257, 91, 4, 7);
-  ctx.fillStyle = "#dfffe8";
-  ctx.fillRect(66, 104, 2, 2);
-  ctx.fillRect(258, 92, 2, 2);
-  ctx.fillStyle = "#11152970";
+  const coinBobA = Math.round(Math.sin(backgroundTime * 4) * 2);
+  const coinBobB = Math.round(Math.sin(backgroundTime * 4 + 1.8) * 2);
+  drawCoinShape(62, 114 + coinBobA);
+  drawCoinShape(258, 104 + coinBobB);
+  if (playerSprite.complete && playerSprite.naturalWidth > 0) {
+    const heroY = Math.round(144 + Math.sin(backgroundTime * 3.5) * 0.75);
+    ctx.drawImage(playerSprite, 74, heroY, player.w, player.h);
+  }
+  ctx.fillStyle = "#11152950";
   ctx.fillRect(0, 0, W, H);
 }
 

@@ -28,6 +28,9 @@ const soundEffects = {
 let menuPage = "main";
 let menuReturnPage = "main";
 const mainMenu = document.getElementById("main-menu");
+const menuPanel = document.querySelector ? document.querySelector(".menu-panel") : null;
+const aboutButton = document.getElementById("about-button");
+const pauseSummary = document.getElementById("pause-summary");
 const pauseButton = document.getElementById("pause-button");
 const fullscreenButton = document.getElementById("fullscreen-toggle");
 const fullscreenHint = document.getElementById("fullscreen-hint");
@@ -229,14 +232,38 @@ function setMenuPage(page) {
   bindingCaptureAction = null;
   menuPage = page;
   controlsHint.textContent = "También puedes usar las flechas, W y espacio. Escape pausa o reanuda.";
-  for (const menuSection of menuPages) {
-    menuSection.hidden = menuSection.dataset.menuPage !== menuPage;
+  if (menuPanel) menuPanel.classList.toggle("is-wide", page === "settings");
+  syncMenuVisibility();
+  focusActiveMenuControl();
+}
+
+function getVisibleMenuControls() {
+  const activeSection = Array.from(menuPages).find((section) => !section.hidden);
+  if (!activeSection) return [];
+  const controls = Array.from(activeSection.querySelectorAll("button:not([hidden]), input[type='range']:not([hidden])"));
+  if (aboutButton && !aboutButton.hidden) controls.push(aboutButton);
+  return controls;
+}
+
+function focusActiveMenuControl() {
+  if (state !== "title" && state !== "paused") return;
+  const activeSection = Array.from(menuPages).find((section) => !section.hidden);
+  if (!activeSection) return;
+  const target = activeSection.querySelector(".menu-button.primary") ||
+    activeSection.querySelector("button, input");
+  if (target && typeof target.focus === "function") {
+    target.focus();
   }
 }
 
 function syncMenuVisibility() {
   mainMenu.hidden = state !== "title" && state !== "paused";
   pauseButton.hidden = state !== "playing";
+  if (aboutButton) aboutButton.hidden = !(state === "title" && menuPage === "main");
+  if (pauseSummary && state === "paused") {
+    const levelLabel = activeLevelIndex === 1 ? "NIVEL 2 · NYC" : "NIVEL 1";
+    pauseSummary.textContent = `${levelLabel} · ${player.lives} VIDAS · ${String(player.score).padStart(7, "0")} PTS`;
+  }
   for (const menuSection of menuPages) {
     menuSection.hidden = menuSection.dataset.menuPage !== menuPage;
   }

@@ -1,6 +1,11 @@
 cosas que hacer:
+- Hacer banners de los paises amplios para los 5 ultimos dias antes del estreno
 - modelos para los enemigos
 - musica para el nivel, sonidos que faltan
 - mejorar el nivel secreto
 - agregar secretos en el mapa
 - ampliar y dificultar el mapa
+
+Mas adelante:
+- Compatibilidad en celu
+- 2 Jugadores simultaneos en un mapa

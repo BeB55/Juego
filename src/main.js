@@ -52,8 +52,25 @@ window.addEventListener("keydown", (event) => {
     setMenuPage("main");
     return;
   }
-  if (state === "title" && mainMenu.contains(event.target)) {
-    return;
+  if (state === "title" || state === "paused") {
+    if (code === "ArrowUp" || code === "ArrowDown") {
+      const controls = getVisibleMenuControls();
+      if (controls.length > 0) {
+        event.preventDefault();
+        const currentIndex = controls.indexOf(document.activeElement);
+        const step = code === "ArrowDown" ? 1 : -1;
+        const nextIndex = currentIndex === -1
+          ? 0
+          : (currentIndex + step + controls.length) % controls.length;
+        controls[nextIndex].focus();
+        enableAudio();
+        playTone(520, 620, 0.04, 0.018);
+      }
+      return;
+    }
+    if (mainMenu.contains(event.target)) {
+      return;
+    }
   }
   const startsGame = (
     state === "gameover" ||
@@ -108,6 +125,9 @@ mainMenu.addEventListener("click", (event) => {
     startGame(2);
   } else if (action === "resume") {
     resumeGame();
+  } else if (action === "restart") {
+    enableAudio();
+    beginLevel(activeLevelIndex);
   } else if (action === "settings") {
     menuReturnPage = menuPage;
     setMenuPage("settings");
